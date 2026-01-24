@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Audio-to-Minutes - Web Interface</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <h1>🎙️ Audio-to-Minutes</h1>
+            <p class="subtitle">Web Interface for Audio/Video Transcription with Speaker Diarization</p>
+        </header>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- File Upload Section -->
+            <section class="section file-section">
+                <h2>📁 Input File</h2>
+                <div class="file-input-wrapper">
+                    <div class="drop-zone" id="dropZone">
+                        <div class="drop-zone-content">
+                            <svg class="upload-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                            </svg>
+                            <p class="drop-zone-text">Drag & drop your file here or click to browse</p>
+                            <p class="drop-zone-hint">Supported: MP4, AVI, MOV, MKV, WAV, MP3 (max 500MB)</p>
+                        </div>
+                        <input type="file" id="fileInput" accept=".mp4,.avi,.mov,.mkv,.flv,.wmv,.webm,.wav,.mp3,.ogg,.flac,.m4a" hidden>
+                    </div>
+                    <div class="file-info" id="fileInfo" style="display: none;">
+                        <span class="file-name" id="fileName"></span>
+                        <button class="btn-clear" id="clearFile">×</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Configuration Section -->
+            <section class="section config-section">
+                <h2>⚙️ Configuration</h2>
+                <div class="config-grid">
+                    <!-- Whisper Model -->
+                    <div class="form-group">
+                        <label for="whisperModel">Whisper Model:</label>
+                        <select id="whisperModel" class="form-control">
+                            <option value="tiny">Tiny (Fastest)</option>
+                            <option value="base" selected>Base (Recommended)</option>
+                            <option value="small">Small (Better)</option>
+                            <option value="medium">Medium (Accurate)</option>
+                            <option value="large">Large (Best)</option>
+                        </select>
+                    </div>
+
+                    <!-- Hugging Face Token -->
+                    <div class="form-group">
+                        <label for="hfToken">
+                            Hugging Face Token:
+                            <span class="required">*</span>
+                        </label>
+                        <div class="input-with-indicator">
+                            <input type="password" id="hfToken" class="form-control" placeholder="hf_xxxxxxxxxxxxx" value="{{ hf_token }}">
+                            <span class="token-indicator" id="hfIndicator"></span>
+                        </div>
+                        <small class="form-hint">
+                            Get it at: <a href="https://huggingface.co/settings/tokens" target="_blank">huggingface.co/settings/tokens</a>
+                        </small>
+                    </div>
+
+                    <!-- Generate Minutes Checkbox -->
+                    <div class="form-group checkbox-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="generateMinutes">
+                            <span>Generate minutes with AI</span>
+                        </label>
+                    </div>
+
+                    <!-- Ollama Token -->
+                    <div class="form-group">
+                        <label for="ollamaToken">Ollama Token:</label>
+                        <div class="input-with-indicator">
+                            <input type="password" id="ollamaToken" class="form-control" placeholder="Ollama API key" value="{{ ollama_token }}" disabled>
+                            <span class="token-indicator" id="ollamaIndicator"></span>
+                        </div>
+                    </div>
+
+                    <!-- Ollama Model -->
+                    <div class="form-group">
+                        <label for="ollamaModel">Ollama Model:</label>
+                        <select id="ollamaModel" class="form-control" disabled>
+                            <option value="qwen3-vl:235b">Qwen3-VL (235B)</option>
+                            <option value="gpt-oss:120b">GPT-OSS (120B)</option>
+                            <option value="llama3.2:90b">Llama 3.2 (90B)</option>
+                            <option value="mistral-large:123b">Mistral Large (123B)</option>
+                        </select>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Action Buttons -->
+            <section class="section action-section">
+                <div class="action-container">
+                    <button id="processBtn" class="btn btn-primary" disabled>
+                        <span class="btn-text">Process File</span>
+                        <span class="btn-spinner" style="display: none;">
+                            <svg class="spinner" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                            </svg>
+                        </span>
+                    </button>
+                    <div class="processing-status" id="processingStatus" style="display: none;">
+                        <svg class="status-spinner" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        <span class="status-text">Processing file... Check the logs below</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Execution Log -->
+            <section class="section log-section">
+                <h2>📋 Execution Log</h2>
+                <div class="log-container" id="logContainer">
+                    <div class="log-entry welcome">
+                        <span class="log-time">[--:--:--]</span>
+                        <span class="log-message">Welcome to Audio-to-Minutes Web Interface.</span>
+                    </div>
+                    <div class="log-entry welcome">
+                        <span class="log-time">[--:--:--]</span>
+                        <span class="log-message">Upload a file, configure settings, and click 'Process File' to start.</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Results Section (hidden by default) -->
+            <section class="section results-section" id="resultsSection" style="display: none;">
+                <h2>📥 Download Results</h2>
+                <div class="results-grid" id="resultsGrid">
+                    <!-- Results will be populated here -->
+                </div>
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <p>Audio-to-Minutes Web Interface | Powered by Whisper, pyannote.audio & Ollama</p>
+        </footer>
+    </div>
+
+    <!-- JavaScript -->
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
