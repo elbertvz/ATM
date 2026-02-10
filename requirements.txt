@@ -25,6 +25,10 @@ requests>=2.31.0
 flask>=3.0.0
 werkzeug>=3.0.0
 flask-cors>=4.0.0
+Flask-Login>=0.6.3
+Flask-SQLAlchemy>=3.1.1
+Flask-WTF>=1.2.1
+email-validator>=2.1.0
 
 # Testing
 pytest>=8.0.0
@@ -34,4 +38,7 @@ pytest-cov>=4.1.0
 # tkinter is included with Python standard library
 
 # Build tool
-#pyinstaller>=6.0.0
+#pyinstaller>=6.0.
+
+# APScheduler for scheduling tasks
+APScheduler>=3.11.1

@@ -111,10 +111,13 @@ import time
 import atexit
 from apscheduler.schedulers.background import BackgroundScheduler
 from pathlib import Path
-from flask import Flask, render_template, request, jsonify, Response, send_file, url_for
+from flask import Flask, render_template, request, jsonify, Response, send_file, url_for, redirect, flash
+from flask_login import LoginManager, login_user, logout_user, login_required, current_user
+from flask_sqlalchemy import SQLAlchemy
 
 # Import our processor wrapper
 from flask_processor import FlaskAudioProcessor
+from models import db, User
 
 # Import token management functions from atm_gui
 from atm_gui import load_token_from_env, load_ollama_token_from_env, save_tokens_to_env
@@ -127,6 +130,22 @@ app.config['SECRET_KEY'] = 'audio-to-minutes-secret-key-change-in-production'
 app.config['UPLOAD_FOLDER'] = 'uploads'
 #app.config['UPLOAD_FOLDER'] = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'uploads')
 app.config['MAX_CONTENT_LENGTH'] = 500 * 1024 * 1024 * 1024 # 10gb max file size
+app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///users.db'
+app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+
+# Initialize extensions
+db.init_app(app)
+login_manager = LoginManager()
+login_manager.init_app(app)
+login_manager.login_view = 'login'
+
+# Create DB tables
+with app.app_context():
+    db.create_all()
+
+@login_manager.user_loader
+def load_user(user_id):
+    return User.query.get(int(user_id))
 
 # Ensure upload folder exists
 os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
@@ -330,13 +349,57 @@ def validate_ollama_token(token):
 # %%
 # ============================================== ROUTES ==============================================
 # %%
+@app.route('/login', methods=['GET', 'POST'])
+def login():
+    if current_user.is_authenticated:
+        return redirect(url_for('index'))
+
+    if request.method == 'POST':
+        email = request.form.get('email')
+        password = request.form.get('password')
+
+        if not email or not password:
+            flash('Please enter email and password')
+            return render_template('login.html')
+
+        if not email.endswith('@infinite.com'):
+            flash('Access restricted to @infinite.com emails')
+            return render_template('login.html')
+
+        user = User.query.filter_by(email=email).first()
+
+        # If user doesn't exist, create it (Auto-registration for internal app)
+        if not user:
+            user = User(email=email)
+            user.set_password(password)
+            db.session.add(user)
+            db.session.commit()
+            login_user(user)
+            return redirect(url_for('index'))
+        
+        # If user exists, check password
+        if user.check_password(password):
+            login_user(user)
+            return redirect(url_for('index'))
+        else:
+            flash('Invalid password')
+
+    return render_template('login.html')
+
+@app.route('/logout')
+@login_required
+def logout():
+    logout_user()
+    return redirect(url_for('login'))
+
 @app.route('/')
+@login_required
 def index():
     """
     Render the main application page and preload stored API tokens.
 
     This route loads any previously saved Hugging Face and Ollama tokens from the
-    environment configuration (``.env``) and injects them into the template
+    database for the current user and injects them into the template
     context so they can be displayed or edited in the web interface.
 
     Returns
@@ -346,14 +409,11 @@ def index():
 
     Notes
     -----
-    - Token loading is delegated to ``load_token_from_env`` and
-    ``load_ollama_token_from_env``.
-    - If no tokens are found, the corresponding template variables may be ``None``
-    or empty, depending on the loader implementation.
+    - Tokens are now loaded from the User model (SQLite) instead of .env.
     """
-    # Load existing tokens from .env
-    hf_token = load_token_from_env()
-    ollama_token = load_ollama_token_from_env()
+    # Load tokens from current user's database record
+    hf_token = current_user.hf_token
+    ollama_token = current_user.ollama_token
 
     return render_template('index.html',
                          hf_token=hf_token,
@@ -361,6 +421,7 @@ def index():
 
 # %%
 @app.route('/validate-token', methods=['POST'])
+@login_required
 def validate_token():
     """
     Validate a submitted API token via an HTTP POST request.
@@ -407,13 +468,14 @@ def validate_token():
 
 # %%
 @app.route('/upload', methods=['POST'])
+@login_required
 def upload_file():
     """
     Handle media file upload and start the processing pipeline asynchronously.
 
     This route validates an uploaded audio or video file, checks the required
     configuration (Hugging Face and optional Ollama tokens), persists tokens to
-    the environment, and saves the file to disk. It then launches the processing
+    the DATABASE (User model), and saves the file to disk. It then launches the processing
     workflow in a background thread to avoid blocking the web request, streaming
     log messages through a shared queue.
 
@@ -496,11 +558,14 @@ def upload_file():
             if not is_valid:
                 generate_minutes = False
 
-    # Save tokens to .env (this will update existing tokens or create new ones)
-    save_success, save_msg = save_tokens_to_env(hf_token=hf_token, ollama_token=ollama_token if ollama_token else None)
-    if not save_success:
-        # Log warning but don't fail the process
-        print(f"Warning: Could not save tokens to .env: {save_msg}")
+    # Save tokens to DATABASE for the current user
+    try:
+        current_user.hf_token = hf_token
+        if ollama_token:
+            current_user.ollama_token = ollama_token
+        db.session.commit()
+    except Exception as e:
+        print(f"Warning: Could not save tokens to DB: {e}")
 
     # Save file
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -538,6 +603,7 @@ def upload_file():
 
                 # Log start
                 log_queue.put(f"[{datetime.now().strftime('%H:%M:%S')}] Starting processing...")
+                log_queue.put(f"[{datetime.now().strftime('%H:%M:%S')}] User: {current_user.email}")
                 log_queue.put(f"[{datetime.now().strftime('%H:%M:%S')}] File: {original_filename}")
                 log_queue.put(f"[{datetime.now().strftime('%H:%M:%S')}] Whisper model: {whisper_model}")
 
@@ -608,6 +674,7 @@ def upload_file():
 
 # %%
 @app.route('/logs')
+@login_required
 def stream_logs():
     """
     Stream processing logs to the client using Server-Sent Events (SSE).
@@ -658,6 +725,7 @@ def stream_logs():
 
 # %%
 @app.route('/download/<filename>')
+@login_required
 def download_file(filename):
     """
     Send a processed result file to the client for download.
@@ -698,6 +766,7 @@ def download_file(filename):
 
 # %%
 @app.route('/results')
+@login_required
 def get_results():
     """
     Retrieve metadata and download links for the most recent processing results.
@@ -775,6 +844,7 @@ def get_results():
 
 # %%
 @app.route('/status')
+@login_required
 def get_status():
     """
     Return the current processing status of the application.
