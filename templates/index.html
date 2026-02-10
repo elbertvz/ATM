@@ -9,9 +9,15 @@
 <body>
     <div class="container">
         <!-- Header -->
-        <header class="header">
-            <h1>🎙️ Audio-to-Minutes</h1>
-            <p class="subtitle">Web Interface for Audio/Video Transcription with Speaker Diarization</p>
+        <header class="header" style="display: flex; justify-content: space-between; align-items: center;">
+            <div>
+                <h1>🎙️ Audio-to-Minutes</h1>
+                <p class="subtitle">Web Interface for Audio/Video Transcription with Speaker Diarization</p>
+            </div>
+            <div class="user-actions">
+                <span class="user-email" style="margin-right: 15px; color: var(--text-secondary); font-size: 0.9rem;">{{ current_user.email }}</span>
+                <a href="{{ url_for('logout') }}" class="btn btn-secondary" style="text-decoration: none; padding: 8px 15px; font-size: 0.9rem;">Logout</a>
+            </div>
         </header>
 
         <!-- Main Content -->
