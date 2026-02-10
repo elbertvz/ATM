@@ -141,7 +141,7 @@ log_queue = queue.Queue()
 # %%
 # ========================================= HELPER FUNCTIONS =========================================
 # %%
-def cleanup_uploads(upload_folder: str, max_age_hours: int = 6):
+def cleanup_uploads(upload_folder: str, max_age_hours: int = 6): # EVZ TIME INTERVAL {Max age of files in hours}
     """
     Remove files from the upload directory that exceed a specified age.
 
@@ -206,7 +206,7 @@ def cleanup_uploads(upload_folder: str, max_age_hours: int = 6):
 
 # Initialize APScheduler
 scheduler = BackgroundScheduler()
-scheduler.add_job(func=cleanup_uploads, args=[app.config['UPLOAD_FOLDER']], trigger="interval", hours=8)
+scheduler.add_job(func=cleanup_uploads, args=[app.config['UPLOAD_FOLDER']], trigger="interval", hours=6) # EVZ TIME INTERVAL {Frequency of cleanup task}
 scheduler.start()
 
 # Shut down the scheduler when exiting the app
