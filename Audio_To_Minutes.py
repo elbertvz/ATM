@@ -192,10 +192,15 @@ def setup_ffmpeg_path() -> bool:
         app_dir = os.path.dirname(os.path.abspath(__file__))
 
     # Build the path to FFmpeg (relative to the application location)
-    ffmpeg_dir = os.path.join(app_dir, 'codecs', 'ffmpeg-master', 'ffmpeg', 'bin')
-    
-    # Select binary name based on OS
-    binary_name = "ffmpeg.exe" if sys.platform == "win32" else "ffmpeg"
+    if sys.platform == "win32":
+        # Windows path: codecs/ffmpeg_windows/.../bin/ffmpeg.exe
+        ffmpeg_dir = os.path.join(app_dir, 'codecs', 'ffmpeg_windows', 'ffmpeg-master-latest-win64-gpl-shared', 'bin')
+        binary_name = "ffmpeg.exe"
+    else:
+        # Linux path: codecs/ffmpeg_linux/.../ffmpeg
+        ffmpeg_dir = os.path.join(app_dir, 'codecs', 'ffmpeg_linux', 'ffmpeg-7.0.2-amd64-static')
+        binary_name = "ffmpeg"
+
     ffmpeg_exe = os.path.join(ffmpeg_dir, binary_name)
 
     # Check that FFmpeg exists

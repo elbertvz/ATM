@@ -2,12 +2,12 @@
 __pycache__/
 *.py[cod]
 *$py.class
+.Python
 
 # C extensions
 *.so
 
 # Distribution / packaging
-.Python
 build/
 develop-eggs/
 dist/
