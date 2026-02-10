@@ -34,3 +34,8 @@
 ## Security & Configuration Notes
 - Tokens and secrets belong in `.env` (not committed). Expect Hugging Face and Ollama tokens at runtime.
 - Large media files and model artifacts should stay out of Git; use `uploads/` and local storage.
+
+## Agent Workflow (Local Only)
+- For any change made by the assistant, always run `git add` and then commit with:
+  `git commit -m "CODEX: {comentario} yyyy_mm_dd_hh_mm"`.
+- Never run `git push`, `git pull`, or `git fetch`. All work remains local on this machine.
