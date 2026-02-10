@@ -145,7 +145,7 @@ with app.app_context():
 
 @login_manager.user_loader
 def load_user(user_id):
-    return User.query.get(int(user_id))
+    return db.session.get(User, int(user_id))
 
 # Ensure upload folder exists
 os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
@@ -589,7 +589,8 @@ def upload_file():
             break
 
     # Start processing in background thread
-    def process_in_background():
+    user_email = current_user.email
+    def process_in_background(user_email):
         global processor
 
         with processing_lock:
@@ -603,7 +604,7 @@ def upload_file():
 
                 # Log start
                 log_queue.put(f"[{datetime.now().strftime('%H:%M:%S')}] Starting processing...")
-                log_queue.put(f"[{datetime.now().strftime('%H:%M:%S')}] User: {current_user.email}")
+                log_queue.put(f"[{datetime.now().strftime('%H:%M:%S')}] User: {user_email}")
                 log_queue.put(f"[{datetime.now().strftime('%H:%M:%S')}] File: {original_filename}")
                 log_queue.put(f"[{datetime.now().strftime('%H:%M:%S')}] Whisper model: {whisper_model}")
 
@@ -664,7 +665,7 @@ def upload_file():
                 processor = None
 
     # Start background thread
-    thread = threading.Thread(target=process_in_background, daemon=True)
+    thread = threading.Thread(target=process_in_background, args=(user_email,), daemon=True)
     thread.start()
 
     return jsonify({
