@@ -107,6 +107,9 @@ import json
 import queue
 import threading
 from datetime import datetime
+import time
+import atexit
+from apscheduler.schedulers.background import BackgroundScheduler
 from pathlib import Path
 from flask import Flask, render_template, request, jsonify, Response, send_file, url_for
 
@@ -138,6 +141,77 @@ log_queue = queue.Queue()
 # %%
 # ========================================= HELPER FUNCTIONS =========================================
 # %%
+def cleanup_uploads(upload_folder: str, max_age_hours: int = 6):
+    """
+    Remove files from the upload directory that exceed a specified age.
+
+    This function iterates through all files in the designated upload folder and
+    deletes those whose last modification time is older than the provided
+    threshold. It is intended to be run periodically by a background scheduler
+    to prevent indefinite accumulation of temporary files.
+
+    Parameters
+    ----------
+    upload_folder : str
+        Path to the directory containing uploaded and generated files.
+    max_age_hours : int, optional
+        Retention period in hours. Files modified more than this many hours ago
+        will be deleted (default is 6).
+
+    Returns
+    -------
+    None
+
+    Notes
+    -----
+    - The function uses `os.path.getmtime` to determine file age.
+    - Errors encountered while removing a specific file (e.g., permission
+      issues) are caught and printed to standard output to avoid interrupting
+      the entire cleanup process.
+    - This function does not remove directories, only files.
+
+    Examples
+    --------
+    >>> cleanup_uploads("uploads", max_age_hours=24)
+    """
+    now = time.time()
+    cutoff = now - (max_age_hours * 3600)
+
+    if not os.path.exists(upload_folder):
+        return
+
+    print(f"[{datetime.now().strftime('%H:%M:%S')}] Starting cleanup of files older than {max_age_hours} hours...")
+
+    count = 0
+    for filename in os.listdir(upload_folder):
+        file_path = os.path.join(upload_folder, filename)
+        
+        # Skip if it's not a file (e.g., .gitkeep or subdirectories)
+        if not os.path.isfile(file_path):
+            continue
+
+        try:
+            # Check modification time
+            if os.path.getmtime(file_path) < cutoff:
+                os.remove(file_path)
+                count += 1
+                # print(f"Deleted old file: {filename}")
+        except Exception as e:
+            print(f"Error deleting {filename}: {e}")
+
+    if count > 0:
+        print(f"[{datetime.now().strftime('%H:%M:%S')}] Cleanup complete. Removed {count} files.")
+    else:
+        print(f"[{datetime.now().strftime('%H:%M:%S')}] Cleanup complete. No old files found.")
+
+# Initialize APScheduler
+scheduler = BackgroundScheduler()
+scheduler.add_job(func=cleanup_uploads, args=[app.config['UPLOAD_FOLDER']], trigger="interval", hours=8)
+scheduler.start()
+
+# Shut down the scheduler when exiting the app
+atexit.register(lambda: scheduler.shutdown())
+
 def allowed_file(filename):
     """
     Check whether a filename has a supported audio or video extension.
