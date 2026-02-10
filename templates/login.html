@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ current_locale }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login - Audio-to-Minutes</title>
+    <title>{{ t('login') }} - {{ t('app_title') }}</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
     <style>
         .login-container {
@@ -43,7 +43,8 @@
             transition: background-color 0.2s;
         }
         .btn-login:hover {
-            background-color: var(--primary-hover);
+            background-color: #1d4ed8;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2);
         }
         .alert-error {
             background-color: #fee2e2;
@@ -57,14 +58,28 @@
 </head>
 <body>
     <div class="container">
+                <div class="user-actions">
+                    <div class="lang-switcher">
+                        <a href="{{ url_for('set_language', lang='en') }}" 
+                           class="lang-link {{ 'lang-active' if current_locale == 'en' else 'lang-inactive' }}" 
+                           title="English">🇺🇸</a>
+                        <span class="lang-divider">|</span>
+                        <a href="{{ url_for('set_language', lang='es') }}" 
+                           class="lang-link {{ 'lang-active' if current_locale == 'es' else 'lang-inactive' }}" 
+                           title="Español">🇪🇸</a>
+                    </div>
+                </div>
         <header class="header">
-            <h1>🎙️ Audio-to-Minutes</h1>
+            <div class="header-container">
+                <h1>🎙️ {{ t('app_title') }}</h1>
+
+            </div>
         </header>
 
         <div class="login-container">
             <div class="login-header">
-                <h1>Sign In</h1>
-                <p>Please log in with your Infinite email</p>
+                <h1>{{ t('login_title') }}</h1>
+                <p>{{ t('login_subtitle') }}</p>
             </div>
 
             {% with messages = get_flashed_messages() %}
@@ -77,21 +92,21 @@
 
             <form method="POST" action="{{ url_for('login') }}">
                 <div class="form-group">
-                    <label for="email">Email (@infinite.com)</label>
+                    <label for="email">{{ t('email') }} (@infinite.com)</label>
                     <input type="email" id="email" name="email" class="form-control" required placeholder="user@infinite.com">
                 </div>
 
                 <div class="form-group">
-                    <label for="password">Password</label>
+                    <label for="password">{{ t('password') }}</label>
                     <input type="password" id="password" name="password" class="form-control" required placeholder="••••••••">
                 </div>
 
-                <button type="submit" class="btn-login">Log In</button>
+                <button type="submit" class="btn-login">{{ t('login') }}</button>
             </form>
 
             <div class="links" style="text-align: center; margin-top: 20px; display: flex; justify-content: space-between; font-size: 0.9rem;">
-                <a href="{{ url_for('register') }}" style="color: var(--primary-color); text-decoration: none;">Create Account</a>
-                <a href="{{ url_for('forgot_password') }}" style="color: #666; text-decoration: none;">Forgot Password?</a>
+                <a href="{{ url_for('register') }}" style="color: var(--primary-color); text-decoration: none;">{{ t('register_title') }}</a>
+                <a href="{{ url_for('forgot_password') }}" style="color: #666; text-decoration: none;">{{ t('forgot_password') }}</a>
             </div>
         </div>
     </div>

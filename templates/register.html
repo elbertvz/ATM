@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ current_locale }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Register - Audio-to-Minutes</title>
+    <title>{{ t('register') }} - {{ t('app_title') }}</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
     <style>
         .login-container {
@@ -43,7 +43,8 @@
             transition: background-color 0.2s;
         }
         .btn-login:hover {
-            background-color: var(--primary-hover);
+            background-color: #1d4ed8;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2);
         }
         .links {
             text-align: center;
@@ -66,9 +67,26 @@
 </head>
 <body>
     <div class="container">
+        <header class="header">
+            <div class="header-container">
+                <h1>🎙️ {{ t('app_title') }}</h1>
+                <div class="user-actions">
+                    <div class="lang-switcher">
+                        <a href="{{ url_for('set_language', lang='en') }}" 
+                           class="lang-link {{ 'lang-active' if current_locale == 'en' else 'lang-inactive' }}" 
+                           title="English">🇺🇸</a>
+                        <span class="lang-divider">|</span>
+                        <a href="{{ url_for('set_language', lang='es') }}" 
+                           class="lang-link {{ 'lang-active' if current_locale == 'es' else 'lang-inactive' }}" 
+                           title="Español">🇪🇸</a>
+                    </div>
+                </div>
+            </div>
+        </header>
+
         <div class="login-container">
             <div class="login-header">
-                <h1>Create Account</h1>
+                <h1>{{ t('register_title') }}</h1>
                 <p>Register with your Infinite email</p>
             </div>
 
@@ -82,25 +100,25 @@
 
             <form method="POST" action="{{ url_for('register') }}">
                 <div class="form-group">
-                    <label for="email">Email (@infinite.com)</label>
+                    <label for="email">{{ t('email') }} (@infinite.com)</label>
                     <input type="email" id="email" name="email" class="form-control" required placeholder="user@infinite.com">
                 </div>
 
                 <div class="form-group">
-                    <label for="password">Define Password</label>
+                    <label for="password">{{ t('password') }}</label>
                     <input type="password" id="password" name="password" class="form-control" required placeholder="Choose a strong password">
                 </div>
 
                 <div class="form-group">
-                    <label for="confirm_password">Confirm Password</label>
+                    <label for="confirm_password">{{ t('confirm_password') }}</label>
                     <input type="password" id="confirm_password" name="confirm_password" class="form-control" required placeholder="Repeat password">
                 </div>
 
-                <button type="submit" class="btn-login">Register</button>
+                <button type="submit" class="btn-login">{{ t('register') }}</button>
             </form>
 
             <div class="links">
-                Already have an account? <a href="{{ url_for('login') }}">Log In</a>
+                {{ t('have_account') }} <a href="{{ url_for('login') }}">{{ t('login') }}</a>
             </div>
         </div>
     </div>

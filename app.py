@@ -111,7 +111,7 @@ import time
 import atexit
 from apscheduler.schedulers.background import BackgroundScheduler
 from pathlib import Path
-from flask import Flask, render_template, request, jsonify, Response, send_file, url_for, redirect, flash
+from flask import Flask, render_template, request, jsonify, Response, send_file, url_for, redirect, flash, session
 from flask_login import LoginManager, login_user, logout_user, login_required, current_user
 from flask_sqlalchemy import SQLAlchemy
 from flask_mail import Mail, Message
@@ -120,6 +120,7 @@ from itsdangerous import URLSafeTimedSerializer
 # Import our processor wrapper
 from flask_processor import FlaskAudioProcessor
 from models import db, User
+from i18n_manager import i18n
 
 # Import token management functions from atm_gui
 from atm_gui import load_token_from_env, load_ollama_token_from_env, save_tokens_to_env
@@ -146,6 +147,7 @@ app.config['MAIL_DEFAULT_SENDER'] = os.getenv('MAIL_DEFAULT_SENDER', app.config[
 # Initialize extensions
 db.init_app(app)
 mail = Mail(app)
+i18n.init_app(app)
 login_manager = LoginManager()
 login_manager.init_app(app)
 login_manager.login_view = 'login'
@@ -382,6 +384,12 @@ def validate_ollama_token(token):
 # %%
 # ============================================== ROUTES ==============================================
 # %%
+@app.route('/set_language/<lang>')
+def set_language(lang):
+    if lang in i18n.supported_locales:
+        session['locale'] = lang
+    return redirect(request.referrer or url_for('index'))
+
 @app.route('/login', methods=['GET', 'POST'])
 def login():
     if current_user.is_authenticated:
@@ -458,7 +466,7 @@ def forgot_password():
             <p>This link expires in 30 minutes.</p>
             """
             
-            send_email(email, "Password Reset - Audio-to-Minutes", html_content)
+            send_email(email, "Password Reset - Audio To Minutes", html_content)
             flash('An email has been sent with instructions to reset your password.', 'info')
         else:
             # Security: Don't reveal if user exists or not, but for internal app simple feedback is ok
@@ -698,7 +706,9 @@ def upload_file():
 
     # Start processing in background thread
     user_email = current_user.email
-    def process_in_background(user_email):
+    user_locale = i18n.get_locale()
+
+    def process_in_background(user_email, user_locale):
         global processor
 
         with processing_lock:
@@ -707,11 +717,12 @@ def upload_file():
                 processor = FlaskAudioProcessor(
                     hf_token=hf_token,
                     whisper_model=whisper_model,
-                    log_callback=lambda msg: log_queue.put(msg)
+                    log_callback=lambda msg: log_queue.put(msg),
+                    locale=user_locale
                 )
 
                 # Log start
-                log_queue.put(f"[{datetime.now().strftime('%H:%M:%S')}] Starting processing...")
+                log_queue.put(f"[{datetime.now().strftime('%H:%M:%S')}] {i18n.t_raw('log_starting_process', user_locale)}")
                 log_queue.put(f"[{datetime.now().strftime('%H:%M:%S')}] User: {user_email}")
                 log_queue.put(f"[{datetime.now().strftime('%H:%M:%S')}] File: {original_filename}")
                 log_queue.put(f"[{datetime.now().strftime('%H:%M:%S')}] Whisper model: {whisper_model}")
@@ -752,7 +763,7 @@ def upload_file():
 
                 # Success message
                 log_queue.put("=" * 50)
-                log_queue.put("PROCESS COMPLETED SUCCESSFULLY")
+                log_queue.put(i18n.t_raw('log_process_completed', user_locale, 0).split('.')[0]) # Simplified completion msg
                 log_queue.put("=" * 50)
                 log_queue.put(f"Results saved in: {os.path.dirname(result['txt_file'])}")
 
@@ -773,7 +784,7 @@ def upload_file():
                 processor = None
 
     # Start background thread
-    thread = threading.Thread(target=process_in_background, args=(user_email,), daemon=True)
+    thread = threading.Thread(target=process_in_background, args=(user_email, user_locale), daemon=True)
     thread.start()
 
     return jsonify({
@@ -985,7 +996,7 @@ def get_status():
 # %%
 if __name__ == '__main__':
     print("=" * 60)
-    print("Audio-to-Minutes Web Interface")
+    print("Audio To Minutes Web Interface")
     print("=" * 60)
     print(f"Starting server at http://localhost:5000")
     print("Press Ctrl+C to stop")

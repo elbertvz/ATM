@@ -9,6 +9,7 @@
 :root {
     /* Color Palette - Professional & Modern */
     --primary-color: #2563eb;
+    --primary-hover: #1d4ed8;
     --primary-dark: #1e40af;
     --primary-light: #3b82f6;
     --success-color: #10b981;
@@ -62,6 +63,103 @@ body {
 .subtitle {
     color: var(--text-secondary);
     font-size: 1.1rem;
+}
+
+/* ==================== USER ACTIONS & LANG SWITCHER ==================== */
+
+.header-container {
+    display: flex;
+    justify-content: center; /* Center the title */
+    align-items: center;
+    width: 100%;
+    position: relative;
+    padding: 0 20px;
+}
+
+.user-actions {
+    position: absolute;
+    top: 10px;
+    right: 20px;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    z-index: 1000;
+}
+
+/* For pages without a header-container (like login/register if they just have lang-switcher) */
+.lang-switcher-standalone {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    z-index: 1000;
+}
+
+.lang-switcher {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--surface-color);
+    padding: 6px 12px;
+    border-radius: 20px;
+    border: 1px solid var(--border-color);
+    box-shadow: var(--shadow-sm);
+}
+
+.lang-link {
+    text-decoration: none;
+    font-size: 1.2rem;
+    line-height: 1;
+    transition: all 0.2s ease;
+    display: inline-block;
+}
+
+.lang-link:hover {
+    transform: scale(1.2);
+}
+
+.lang-active {
+    opacity: 1;
+    filter: grayscale(0);
+}
+
+.lang-inactive {
+    opacity: 0.4;
+    filter: grayscale(1);
+}
+
+.lang-divider {
+    color: var(--border-color);
+    font-weight: 300;
+}
+
+.btn-logout {
+    text-decoration: none;
+    padding: 8px 16px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    transition: all 0.2s ease;
+    background: var(--surface-color);
+}
+
+.btn-logout:hover {
+    color: var(--error-color);
+    border-color: var(--error-color);
+    background: rgba(239, 68, 68, 0.05);
+}
+
+.user-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+}
+
+.user-email {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+    margin-bottom: 2px;
 }
 
 /* ==================== SECTIONS ==================== */
@@ -300,7 +398,7 @@ body {
 }
 
 .btn-primary:hover:not(:disabled) {
-    background: var(--primary-dark);
+    background: var(--primary-hover);
     transform: translateY(-2px);
     box-shadow: var(--shadow-lg);
 }

@@ -1,22 +1,38 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ current_locale }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Audio-to-Minutes - Web Interface</title>
+    <title>{{ t('app_title') }} - Web Interface</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
-    <div class="container">
+    <div class="container">                <div class="user-actions">
+                    <!-- Language Switcher -->
+                    <div class="lang-switcher">
+                        <a href="{{ url_for('set_language', lang='en') }}" 
+                           class="lang-link {{ 'lang-active' if current_locale == 'en' else 'lang-inactive' }}" 
+                           title="English">🇺🇸</a>
+                        <span class="lang-divider">|</span>
+                        <a href="{{ url_for('set_language', lang='es') }}" 
+                           class="lang-link {{ 'lang-active' if current_locale == 'es' else 'lang-inactive' }}" 
+                           title="Español">🇪🇸</a>
+                    </div>
+                    
+                    <div class="user-meta">
+                        <span class="user-email">{{ current_user.email }}</span>
+                        <a href="{{ url_for('logout') }}" class="btn-logout">{{ t('logout') }}</a>
+                    </div>
+                </div>
         <!-- Header -->
-        <header class="header" style="display: flex; justify-content: space-between; align-items: center;">
-            <div>
-                <h1>🎙️ Audio-to-Minutes</h1>
-                <p class="subtitle">Web Interface for Audio/Video Transcription with Speaker Diarization</p>
-            </div>
-            <div class="user-actions">
-                <span class="user-email" style="margin-right: 15px; color: var(--text-secondary); font-size: 0.9rem;">{{ current_user.email }}</span>
-                <a href="{{ url_for('logout') }}" class="btn btn-secondary" style="text-decoration: none; padding: 8px 15px; font-size: 0.9rem;">Logout</a>
+        <header class="header">
+            <div class="header-container">
+                <div class="header-titles">
+                    <h1>🎙️ {{ t('app_title') }}</h1>
+                    <p class="subtitle">Web Interface for Audio/Video Transcription with Speaker Diarization</p>
+                </div>
+                
+
             </div>
         </header>
 
@@ -24,15 +40,16 @@
         <main class="main-content">
             <!-- File Upload Section -->
             <section class="section file-section">
-                <h2>📁 Input File</h2>
+                <h2>📁 {{ t('upload_title') }}</h2>
                 <div class="file-input-wrapper">
                     <div class="drop-zone" id="dropZone">
                         <div class="drop-zone-content">
                             <svg class="upload-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
                             </svg>
-                            <p class="drop-zone-text">Drag & drop your file here or click to browse</p>
-                            <p class="drop-zone-hint">Supported: MP4, AVI, MOV, MKV, WAV, MP3 (max 500MB)</p>
+                            <p class="drop-zone-text">{{ t('drag_drop') }}</p>
+                            <p class="drop-zone-hint">{{ t('or_click') }}</p>
+                            <p class="drop-zone-hint" style="margin-top: 5px; font-size: 0.8em;">Supported: MP4, AVI, MOV, MKV, WAV, MP3 (max 500MB)</p>
                         </div>
                         <input type="file" id="fileInput" accept=".mp4,.avi,.mov,.mkv,.flv,.wmv,.webm,.wav,.mp3,.ogg,.flac,.m4a" hidden>
                     </div>
@@ -70,7 +87,7 @@
                             <span class="token-indicator" id="hfIndicator"></span>
                         </div>
                         <small class="form-hint">
-                            Get it at: <a href="https://huggingface.co/settings/tokens" target="_blank">huggingface.co/settings/tokens</a>
+                            {{ t('get_it_at') }}: <a href="https://huggingface.co/settings/tokens" target="_blank">huggingface.co/settings/tokens</a>
                         </small>
                     </div>
 
@@ -108,7 +125,7 @@
             <section class="section action-section">
                 <div class="action-container">
                     <button id="processBtn" class="btn btn-primary" disabled>
-                        <span class="btn-text">Process File</span>
+                        <span class="btn-text">{{ t('process_btn') }}</span>
                         <span class="btn-spinner" style="display: none;">
                             <svg class="spinner" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                                 <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
@@ -121,7 +138,7 @@
                             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                             <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                         </svg>
-                        <span class="status-text">Processing file... Check the logs below</span>
+                        <span class="status-text">{{ t('processing') }}</span>
                     </div>
                 </div>
             </section>
@@ -132,11 +149,11 @@
                 <div class="log-container" id="logContainer">
                     <div class="log-entry welcome">
                         <span class="log-time">[--:--:--]</span>
-                        <span class="log-message">Welcome to Audio-to-Minutes Web Interface.</span>
+                        <span class="log-message">{{ t('welcome') }} to {{ t('app_title') }} Web Interface.</span>
                     </div>
                     <div class="log-entry welcome">
                         <span class="log-time">[--:--:--]</span>
-                        <span class="log-message">Upload a file, configure settings, and click 'Process File' to start.</span>
+                        <span class="log-message">Upload a file, configure settings, and click '{{ t('process_btn') }}' to start.</span>
                     </div>
                 </div>
             </section>
@@ -157,7 +174,7 @@
 
         <!-- Footer -->
         <footer class="footer">
-            <p>Audio-to-Minutes Web Interface | Powered by Whisper, pyannote.audio & Ollama</p>
+            <p>{{ t('app_title') }} Web Interface | Powered by Whisper, pyannote.audio & Ollama</p>
         </footer>
     </div>
 
