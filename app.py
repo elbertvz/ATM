@@ -114,6 +114,8 @@ from pathlib import Path
 from flask import Flask, render_template, request, jsonify, Response, send_file, url_for, redirect, flash
 from flask_login import LoginManager, login_user, logout_user, login_required, current_user
 from flask_sqlalchemy import SQLAlchemy
+from flask_mail import Mail, Message
+from itsdangerous import URLSafeTimedSerializer
 
 # Import our processor wrapper
 from flask_processor import FlaskAudioProcessor
@@ -133,11 +135,23 @@ app.config['MAX_CONTENT_LENGTH'] = 500 * 1024 * 1024 * 1024 # 10gb max file size
 app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///users.db'
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
+# Mail Configuration (Read from .env)
+app.config['MAIL_SERVER'] = os.getenv('MAIL_SERVER', 'smtp.gmail.com')
+app.config['MAIL_PORT'] = int(os.getenv('MAIL_PORT', 587))
+app.config['MAIL_USE_TLS'] = os.getenv('MAIL_USE_TLS', 'True') == 'True'
+app.config['MAIL_USERNAME'] = os.getenv('MAIL_USERNAME')
+app.config['MAIL_PASSWORD'] = os.getenv('MAIL_PASSWORD')
+app.config['MAIL_DEFAULT_SENDER'] = os.getenv('MAIL_DEFAULT_SENDER', app.config['MAIL_USERNAME'])
+
 # Initialize extensions
 db.init_app(app)
+mail = Mail(app)
 login_manager = LoginManager()
 login_manager.init_app(app)
 login_manager.login_view = 'login'
+
+# Token Serializer for Password Reset
+serializer = URLSafeTimedSerializer(app.config['SECRET_KEY'])
 
 # Create DB tables
 with app.app_context():
@@ -160,6 +174,25 @@ log_queue = queue.Queue()
 # %%
 # ========================================= HELPER FUNCTIONS =========================================
 # %%
+def send_email(to, subject, template):
+    """Send email in a background thread to avoid blocking the UI."""
+    msg = Message(
+        subject,
+        recipients=[to],
+        html=template,
+        sender=app.config['MAIL_DEFAULT_SENDER']
+    )
+    
+    # Threading is needed because SMTP can be slow
+    def _send_async(app, msg):
+        with app.app_context():
+            try:
+                mail.send(msg)
+            except Exception as e:
+                print(f"Error sending email: {e}")
+
+    threading.Thread(target=_send_async, args=(app, msg)).start()
+
 def cleanup_uploads(upload_folder: str, max_age_hours: int = 6): # EVZ TIME INTERVAL {Max age of files in hours}
     """
     Remove files from the upload directory that exceed a specified age.
@@ -362,29 +395,104 @@ def login():
             flash('Please enter email and password')
             return render_template('login.html')
 
-        if not email.endswith('@infinite.com'):
-            flash('Access restricted to @infinite.com emails')
-            return render_template('login.html')
-
         user = User.query.filter_by(email=email).first()
 
-        # If user doesn't exist, create it (Auto-registration for internal app)
-        if not user:
-            user = User(email=email)
-            user.set_password(password)
-            db.session.add(user)
-            db.session.commit()
-            login_user(user)
-            return redirect(url_for('index'))
-        
-        # If user exists, check password
-        if user.check_password(password):
+        if user and user.check_password(password):
             login_user(user)
             return redirect(url_for('index'))
         else:
-            flash('Invalid password')
+            flash('Invalid email or password. Please try again or register.')
 
     return render_template('login.html')
+
+@app.route('/register', methods=['GET', 'POST'])
+def register():
+    if current_user.is_authenticated:
+        return redirect(url_for('index'))
+
+    if request.method == 'POST':
+        email = request.form.get('email')
+        password = request.form.get('password')
+        confirm_password = request.form.get('confirm_password')
+
+        if not email.endswith('@infinite.com'):
+            flash('Registration restricted to @infinite.com emails only.')
+            return render_template('register.html')
+
+        if password != confirm_password:
+            flash('Passwords do not match.')
+            return render_template('register.html')
+
+        existing_user = User.query.filter_by(email=email).first()
+        if existing_user:
+            flash('Email already registered. Please log in.')
+            return redirect(url_for('login'))
+
+        # Create new user
+        new_user = User(email=email)
+        new_user.set_password(password)
+        db.session.add(new_user)
+        db.session.commit()
+        
+        flash('Registration successful! Please log in.')
+        return redirect(url_for('login'))
+
+    return render_template('register.html')
+
+@app.route('/forgot-password', methods=['GET', 'POST'])
+def forgot_password():
+    if request.method == 'POST':
+        email = request.form.get('email')
+        user = User.query.filter_by(email=email).first()
+
+        if user:
+            token = serializer.dumps(email, salt='password-reset-salt')
+            link = url_for('reset_password', token=token, _external=True)
+            
+            # Email Content
+            html_content = f"""
+            <h3>Password Reset Request</h3>
+            <p>Click the link below to reset your password:</p>
+            <p><a href="{link}">{link}</a></p>
+            <p>If you did not request this, please ignore this email.</p>
+            <p>This link expires in 30 minutes.</p>
+            """
+            
+            send_email(email, "Password Reset - Audio-to-Minutes", html_content)
+            flash('An email has been sent with instructions to reset your password.', 'info')
+        else:
+            # Security: Don't reveal if user exists or not, but for internal app simple feedback is ok
+            flash('If that email exists, a reset link has been sent.', 'info')
+
+    return render_template('forgot_password.html')
+
+@app.route('/reset-password/<token>', methods=['GET', 'POST'])
+def reset_password(token):
+    try:
+        email = serializer.loads(token, salt='password-reset-salt', max_age=1800) # 30 mins
+    except Exception:
+        flash('The reset link is invalid or has expired.', 'error')
+        return redirect(url_for('forgot_password'))
+
+    if request.method == 'POST':
+        password = request.form.get('password')
+        confirm_password = request.form.get('confirm_password')
+
+        if password != confirm_password:
+            flash('Passwords do not match.')
+            return render_template('reset_password.html')
+
+        user = User.query.filter_by(email=email).first()
+        if user:
+            user.set_password(password)
+            db.session.commit()
+            flash('Your password has been updated! You can now log in.', 'info')
+            return redirect(url_for('login'))
+        else:
+            flash('User not found.', 'error')
+            return redirect(url_for('login'))
+
+    return render_template('reset_password.html')
 
 @app.route('/logout')
 @login_required

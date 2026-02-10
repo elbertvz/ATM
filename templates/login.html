@@ -88,6 +88,11 @@
 
                 <button type="submit" class="btn-login">Log In</button>
             </form>
+
+            <div class="links" style="text-align: center; margin-top: 20px; display: flex; justify-content: space-between; font-size: 0.9rem;">
+                <a href="{{ url_for('register') }}" style="color: var(--primary-color); text-decoration: none;">Create Account</a>
+                <a href="{{ url_for('forgot_password') }}" style="color: #666; text-decoration: none;">Forgot Password?</a>
+            </div>
         </div>
     </div>
 </body>
