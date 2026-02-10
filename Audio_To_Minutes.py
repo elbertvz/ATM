@@ -192,14 +192,17 @@ def setup_ffmpeg_path() -> bool:
         app_dir = os.path.dirname(os.path.abspath(__file__))
 
     # Build the path to FFmpeg (relative to the application location)
-    ffmpeg_bin = os.path.join(app_dir, 'codecs', 'ffmpeg-master', 'ffmpeg', 'bin')
-    ffmpeg_exe = os.path.join(ffmpeg_bin, 'ffmpeg.exe')
+    ffmpeg_dir = os.path.join(app_dir, 'codecs', 'ffmpeg-master', 'ffmpeg', 'bin')
+    
+    # Select binary name based on OS
+    binary_name = "ffmpeg.exe" if sys.platform == "win32" else "ffmpeg"
+    ffmpeg_exe = os.path.join(ffmpeg_dir, binary_name)
 
     # Check that FFmpeg exists
     if os.path.exists(ffmpeg_exe):
         # Add to the current process PATH (NOT the system PATH)
         # This allows any library to find FFmpeg
-        os.environ['PATH'] = ffmpeg_bin + os.pathsep + os.environ.get('PATH', '')
+        os.environ['PATH'] = ffmpeg_dir + os.pathsep + os.environ.get('PATH', '')
 
         # Also set the imageio-specific variable (used by MoviePy)
         # This is the preferred way used by imageio-ffmpeg
@@ -1242,7 +1245,8 @@ def diarize_audio_file(audio_file: str, token: str, output_csv_path: str, logger
     _log("Starting speaker diarization...", logger_callback)
     pipeline = Pipeline.from_pretrained(
         "pyannote/speaker-diarization-3.1",
-        use_auth_token=token
+        #use_auth_token=token
+        token=token
     )
 
     if torch.cuda.is_available():
@@ -1251,9 +1255,20 @@ def diarize_audio_file(audio_file: str, token: str, output_csv_path: str, logger
     diarization_result = pipeline(audio_file)
     _log("Diarization completed.", logger_callback)
 
+    # --- COMPATIBILITY CHECK FOR PYANNOTE OUTPUT ---
+    if hasattr(diarization_result, 'itertracks'):
+        tracks = diarization_result.itertracks(yield_label=True)
+    elif hasattr(diarization_result, 'annotation') and hasattr(diarization_result.annotation, 'itertracks'):
+        tracks = diarization_result.annotation.itertracks(yield_label=True)
+    else:
+        # Debugging info for unknown return types (e.g. DiarizeOutput)
+        _log(f"DEBUG: Unknown diarization result type: {type(diarization_result)}", logger_callback)
+        _log(f"DEBUG: Attributes: {dir(diarization_result)}", logger_callback)
+        raise AttributeError(f"Diarization result object ({type(diarization_result).__name__}) has no 'itertracks' attribute.")
+
     # --- CONVERSION TO TABULAR FORMAT ---
     speaker_segments = []
-    for turn, _, speaker in diarization_result.itertracks(yield_label=True):
+    for turn, _, speaker in tracks:
         speaker_segments.append({
             'start': turn.start,
             'end': turn.end,
@@ -1331,8 +1346,17 @@ def _diarize_audio_file_silent(audio_file: str, token: str, output_csv_path: str
 
     diarization_result = pipeline(audio_file)
 
+    # --- COMPATIBILITY CHECK FOR PYANNOTE OUTPUT ---
+    if hasattr(diarization_result, 'itertracks'):
+        tracks = diarization_result.itertracks(yield_label=True)
+    elif hasattr(diarization_result, 'annotation') and hasattr(diarization_result.annotation, 'itertracks'):
+        tracks = diarization_result.annotation.itertracks(yield_label=True)
+    else:
+        # Silent version just raises exception with type info
+        raise AttributeError(f"Diarization result object ({type(diarization_result).__name__}) has no 'itertracks' attribute. Attributes: {dir(diarization_result)}")
+
     speaker_segments = []
-    for turn, _, speaker in diarization_result.itertracks(yield_label=True):
+    for turn, _, speaker in tracks:
         speaker_segments.append({
             'start': turn.start,
             'end': turn.end,
