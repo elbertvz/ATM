@@ -210,7 +210,11 @@ def setup_ffmpeg_path() -> bool:
 
         return True
     else:
-        # FFmpeg not found - the application will try to use system FFmpeg
+        # FFmpeg not found locally - check if it's in system PATH
+        import shutil
+        if shutil.which("ffmpeg"):
+            return True
+
         print(f"Warning: FFmpeg not found at {ffmpeg_exe}")
         print("The application will try to use system FFmpeg if available.")
         return False
@@ -1258,13 +1262,15 @@ def diarize_audio_file(audio_file: str, token: str, output_csv_path: str, logger
     # --- COMPATIBILITY CHECK FOR PYANNOTE OUTPUT ---
     if hasattr(diarization_result, 'itertracks'):
         tracks = diarization_result.itertracks(yield_label=True)
+    elif hasattr(diarization_result, 'speaker_diarization') and hasattr(diarization_result.speaker_diarization, 'itertracks'):
+        tracks = diarization_result.speaker_diarization.itertracks(yield_label=True)
     elif hasattr(diarization_result, 'annotation') and hasattr(diarization_result.annotation, 'itertracks'):
         tracks = diarization_result.annotation.itertracks(yield_label=True)
     else:
         # Debugging info for unknown return types (e.g. DiarizeOutput)
         _log(f"DEBUG: Unknown diarization result type: {type(diarization_result)}", logger_callback)
         _log(f"DEBUG: Attributes: {dir(diarization_result)}", logger_callback)
-        raise AttributeError(f"Diarization result object ({type(diarization_result).__name__}) has no 'itertracks' attribute.")
+        raise AttributeError(f"Diarization result object ({type(diarization_result).__name__}) has no 'itertracks' attribute. Available attributes: {dir(diarization_result)}")
 
     # --- CONVERSION TO TABULAR FORMAT ---
     speaker_segments = []
@@ -1349,6 +1355,8 @@ def _diarize_audio_file_silent(audio_file: str, token: str, output_csv_path: str
     # --- COMPATIBILITY CHECK FOR PYANNOTE OUTPUT ---
     if hasattr(diarization_result, 'itertracks'):
         tracks = diarization_result.itertracks(yield_label=True)
+    elif hasattr(diarization_result, 'speaker_diarization') and hasattr(diarization_result.speaker_diarization, 'itertracks'):
+        tracks = diarization_result.speaker_diarization.itertracks(yield_label=True)
     elif hasattr(diarization_result, 'annotation') and hasattr(diarization_result.annotation, 'itertracks'):
         tracks = diarization_result.annotation.itertracks(yield_label=True)
     else:
