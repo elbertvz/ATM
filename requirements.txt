@@ -34,4 +34,4 @@ pytest-cov>=4.1.0
 # tkinter is included with Python standard library
 
 # Build tool
-pyinstaller>=6.0.0
+#pyinstaller>=6.0.0
