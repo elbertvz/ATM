@@ -118,6 +118,13 @@ python atm_gui.py
 
 ## Development & Testing
 
+### AI Developer Workflow
+Whenever the AI agent makes a change to the codebase, it must strictly follow this procedure:
+1.  **Stage changes:** `git add .`
+2.  **Commit changes:** `git commit -m "GEMINI: {comment} yyyy_mm_dd_hh_mm"`
+3.  **Local Only:** NEVER perform `git push`, `git pull`, or `git fetch`. All work remains on the local machine.
+4.  **Privacy:** This workflow is a private agreement for internal tracking.
+
 ### Testing
 The project uses `pytest`. Tests are located in the `tests/` directory.
 
