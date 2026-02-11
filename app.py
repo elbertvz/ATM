@@ -713,6 +713,7 @@ def upload_file():
 
         with processing_lock:
             try:
+                start_time_total = time.time()
                 # Create processor instance
                 processor = FlaskAudioProcessor(
                     hf_token=hf_token,
@@ -762,8 +763,10 @@ def upload_file():
                         log_queue.put(f"[{datetime.now().strftime('%H:%M:%S')}] ⚠️ Error generating minutes: {str(e)}")
 
                 # Success message
+                end_time_total = time.time()
+                duration = end_time_total - start_time_total
                 log_queue.put("=" * 50)
-                log_queue.put(i18n.t_raw('log_process_completed', user_locale, 0).split('.')[0]) # Simplified completion msg
+                log_queue.put(f"[{datetime.now().strftime('%H:%M:%S')}] {i18n.t_raw('log_process_completed', user_locale, duration)}")
                 log_queue.put("=" * 50)
                 log_queue.put(f"Results saved in: {os.path.dirname(result['txt_file'])}")
 

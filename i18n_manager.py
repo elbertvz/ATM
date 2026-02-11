@@ -29,27 +29,27 @@ class I18nManager:
         # Fallback to default
         return self.default_locale
 
-    def t(self, key, **kwargs):
+    def t(self, key, *args, **kwargs):
         """
         Translates a key based on the current session locale.
-        Supports formatting like "Hello {}" -> t('hello', 'World')
+        Supports formatting like t('log_loading_video', 'file.mp4')
         """
         locale = self.get_locale()
-        # Navigate nested keys if necessary, though our YAML is flat currently
         text = self.translations.get(locale, {}).get(key, key)
         
-        # If the key is not found in the target locale, try default locale
         if text == key and locale != self.default_locale:
              text = self.translations.get(self.default_locale, {}).get(key, key)
 
         try:
             if kwargs:
                 return text.format(**kwargs)
-            return text.format(*kwargs.values()) if not kwargs else text
+            if args:
+                return text.format(*args)
+            return text
         except Exception:
             return text
 
-    def t_raw(self, key, locale, **kwargs):
+    def t_raw(self, key, locale, *args, **kwargs):
         """
         Translates a key for a specific locale (used for background threads).
         """
@@ -57,7 +57,9 @@ class I18nManager:
         try:
             if kwargs:
                 return text.format(**kwargs)
-            return text.format(*kwargs.values()) if not kwargs else text
+            if args:
+                return text.format(*args)
+            return text
         except Exception:
             return text
 
