@@ -90,7 +90,7 @@ from unittest.mock import patch, MagicMock
 # Add parent directory to path for imports
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from app import app, allowed_file, validate_hf_token, validate_ollama_token
+from app import app, allowed_file, validate_hf_token, validate_ollama_token, _check_database, _check_uploads_folder, _check_ffmpeg
 
 
 # ======================================== TEST FIXTURES ===============================================
@@ -580,7 +580,7 @@ class TestValidateTokenRoute:
         None
             Test passes if validation returns valid=True.
         """
-        response = client.post('/validate-token', json={
+        response = client.post('/api/validate-token', json={
             'type': 'hf',
             'value': 'hf_validtokenexampletest123456789'
         })
@@ -603,7 +603,7 @@ class TestValidateTokenRoute:
         None
             Test passes if validation returns valid=False.
         """
-        response = client.post('/validate-token', json={
+        response = client.post('/api/validate-token', json={
             'type': 'hf',
             'value': 'invalid_token'
         })
@@ -626,7 +626,7 @@ class TestValidateTokenRoute:
         None
             Test passes if validation returns valid=True.
         """
-        response = client.post('/validate-token', json={
+        response = client.post('/api/validate-token', json={
             'type': 'ollama',
             'value': 'valid_ollama_token_12345'
         })
@@ -649,7 +649,7 @@ class TestValidateTokenRoute:
         None
             Test passes if unknown type is rejected.
         """
-        response = client.post('/validate-token', json={
+        response = client.post('/api/validate-token', json={
             'type': 'unknown',
             'value': 'some_token'
         })
@@ -683,7 +683,7 @@ class TestUploadRoute:
         None
             Test passes if 400 error is returned.
         """
-        response = client.post('/upload', data={
+        response = client.post('/api/upload', data={
             'hf_token': 'hf_validtokenexampletest123456789'
         })
         assert response.status_code == 400
@@ -711,7 +711,7 @@ class TestUploadRoute:
             'file': (io.BytesIO(b'test content'), 'document.pdf'),
             'hf_token': 'hf_validtokenexampletest123456789'
         }
-        response = client.post('/upload', data=data,
+        response = client.post('/api/upload', data=data,
                                content_type='multipart/form-data')
         assert response.status_code == 400
         result = json.loads(response.data)
@@ -739,7 +739,7 @@ class TestUploadRoute:
             'file': (io.BytesIO(b'test content'), 'video.mp4'),
             'hf_token': 'invalid'
         }
-        response = client.post('/upload', data=data,
+        response = client.post('/api/upload', data=data,
                                content_type='multipart/form-data')
         assert response.status_code == 400
         result = json.loads(response.data)
@@ -773,7 +773,7 @@ class TestStatusRoute:
         None
             Test passes if JSON is returned.
         """
-        response = client.get('/status')
+        response = client.get('/api/status')
         assert response.status_code == 200
         data = json.loads(response.data)
         assert 'processing' in data
@@ -809,7 +809,7 @@ class TestResultsRoute:
         """
         # Clear any existing results
         app.config['LAST_RESULT'] = None
-        response = client.get('/results')
+        response = client.get('/api/results')
         data = json.loads(response.data)
         assert data['success'] is False
 
@@ -834,7 +834,7 @@ class TestResultsRoute:
             'txt_file': '/path/to/result.txt',
             'csv_file': '/path/to/result.csv'
         }
-        response = client.get('/results')
+        response = client.get('/api/results')
         data = json.loads(response.data)
         assert data['success'] is True
         assert 'files' in data
@@ -867,7 +867,7 @@ class TestDownloadRoute:
         None
             Test passes if 404 is returned.
         """
-        response = client.get('/download/nonexistent_file.txt')
+        response = client.get('/api/download/nonexistent_file.txt')
         assert response.status_code == 404
 
     def test_download_existing_file(self, client):
@@ -945,6 +945,54 @@ class TestIntegrationScenarios:
 
         mock_hf.assert_called_once()
         mock_ollama.assert_called_once()
+
+
+# ======================================== HEALTH ROUTE =================================================
+
+class TestHealthRoute:
+    """Test suite for the /api/health route."""
+
+    def test_health_returns_json(self, client):
+        """Verify that health check returns JSON with services status."""
+        response = client.get('/api/health')
+        assert response.status_code in [200, 503]
+        data = json.loads(response.data)
+        assert 'status' in data
+        assert 'services' in data
+        assert 'database' in data['services']
+        assert 'uploads_folder' in data['services']
+        assert 'ffmpeg' in data['services']
+
+
+# ======================================== CONFIG ROUTE =================================================
+
+class TestConfigRoute:
+    """Test suite for the /api/config route."""
+
+    def test_config_returns_available_options(self, client):
+        """Verify that config returns available models and formats."""
+        response = client.get('/api/config')
+        data = json.loads(response.data)
+        assert data['success'] is True
+        assert 'whisper_models' in data['data']
+        assert 'ollama_models' in data['data']
+        assert 'supported_formats' in data['data']
+        assert 'max_file_size_gb' in data['data']
+        assert data['data']['max_file_size_gb'] == 5
+
+
+# ======================================= HISTORY ROUTE =================================================
+
+class TestHistoryRoute:
+    """Test suite for the /api/history route."""
+
+    def test_history_returns_list(self, client):
+        """Verify that history returns a list of jobs."""
+        response = client.get('/api/history')
+        data = json.loads(response.data)
+        assert data['success'] is True
+        assert 'data' in data
+        assert isinstance(data['data'], list)
 
 
 if __name__ == "__main__":

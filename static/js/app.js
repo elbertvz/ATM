@@ -115,7 +115,7 @@ elements.hfToken.addEventListener('input', async () => {
     }
 
     try {
-        const response = await fetch('/validate-token', {
+        const response = await fetch('/api/validate-token', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'
@@ -153,7 +153,7 @@ elements.ollamaToken.addEventListener('input', async () => {
     }
 
     try {
-        const response = await fetch('/validate-token', {
+        const response = await fetch('/api/validate-token', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'
@@ -228,7 +228,7 @@ elements.processBtn.addEventListener('click', async () => {
         elements.processingStatus.style.display = 'flex'; // Show processing status
 
         // Upload file
-        const response = await fetch('/upload', {
+        const response = await fetch('/api/upload', {
             method: 'POST',
             body: formData
         });
@@ -268,7 +268,7 @@ function startLogStream() {
     }
 
     // Create new EventSource for Server-Sent Events
-    state.eventSource = new EventSource('/logs');
+    state.eventSource = new EventSource('/api/logs');
 
     state.eventSource.onmessage = (event) => {
         const data = JSON.parse(event.data);
@@ -359,7 +359,7 @@ function addLog(message, type = 'normal') {
 
 async function loadResults() {
     try {
-        const response = await fetch('/results');
+        const response = await fetch('/api/results');
         const data = await response.json();
 
         if (!data.success) {
@@ -420,7 +420,7 @@ async function validatePreloadedTokens() {
     const hfTokenValue = elements.hfToken.value.trim();
     if (hfTokenValue) {
         try {
-            const response = await fetch('/validate-token', {
+            const response = await fetch('/api/validate-token', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'
@@ -447,7 +447,7 @@ async function validatePreloadedTokens() {
     const ollamaTokenValue = elements.ollamaToken.value.trim();
     if (ollamaTokenValue) {
         try {
-            const response = await fetch('/validate-token', {
+            const response = await fetch('/api/validate-token', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'
@@ -483,7 +483,7 @@ validatePreloadedTokens();
 updateProcessButton();
 
 // Check if already processing on page load
-fetch('/status')
+fetch('/api/status')
     .then(res => res.json())
     .then(data => {
         if (data.processing) {

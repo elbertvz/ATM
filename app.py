@@ -111,7 +111,7 @@ import time
 import atexit
 from apscheduler.schedulers.background import BackgroundScheduler
 from pathlib import Path
-from flask import Flask, render_template, request, jsonify, Response, send_file, url_for, redirect, flash, session
+from flask import Flask, Blueprint, render_template, request, jsonify, Response, send_file, url_for, redirect, flash, session
 from flask_login import LoginManager, login_user, logout_user, login_required, current_user
 from flask_sqlalchemy import SQLAlchemy
 from flask_mail import Mail, Message
@@ -119,7 +119,8 @@ from itsdangerous import URLSafeTimedSerializer
 
 # Import our processor wrapper
 from flask_processor import FlaskAudioProcessor
-from models import db, User
+from models import db, User, Job
+import shutil
 from i18n_manager import i18n
 
 # Import token management functions from atm_gui
@@ -172,6 +173,12 @@ processing_lock = threading.Lock()
 
 # Log queue for Server-Sent Events
 log_queue = queue.Queue()
+
+# Boot time for uptime tracking
+boot_time = datetime.now()
+
+# API Blueprint
+api_bp = Blueprint('api', __name__, url_prefix='/api')
 
 # %%
 # ========================================= HELPER FUNCTIONS =========================================
@@ -536,7 +543,7 @@ def index():
                          ollama_token=ollama_token)
 
 # %%
-@app.route('/validate-token', methods=['POST'])
+@api_bp.route('/validate-token', methods=['POST'])
 @login_required
 def validate_token():
     """
@@ -583,7 +590,7 @@ def validate_token():
     })
 
 # %%
-@app.route('/upload', methods=['POST'])
+@api_bp.route('/upload', methods=['POST'])
 @login_required
 def upload_file():
     """
@@ -707,11 +714,24 @@ def upload_file():
     # Start processing in background thread
     user_email = current_user.email
     user_locale = i18n.get_locale()
+    user_id = current_user.id
 
-    def process_in_background(user_email, user_locale):
+    def process_in_background(user_email, user_locale, user_id):
         global processor
 
         with processing_lock:
+            # Create Job record
+            with app.app_context():
+                job = Job(
+                    user_id=user_id,
+                    original_filename=original_filename,
+                    status='processing',
+                    whisper_model=whisper_model
+                )
+                db.session.add(job)
+                db.session.commit()
+                job_id = job.id
+
             try:
                 start_time_total = time.time()
                 # Create processor instance
@@ -777,17 +797,36 @@ def upload_file():
                 result['original_filename'] = original_filename
                 app.config['LAST_RESULT'] = result
 
+                # Update Job as completed
+                with app.app_context():
+                    job = db.session.get(Job, job_id)
+                    if job:
+                        job.status = 'completed'
+                        job.completed_at = datetime.utcnow()
+                        result_filenames = [os.path.basename(v) for k, v in result.items() if k.endswith('_file') and isinstance(v, str)]
+                        job.result_files = json.dumps(result_filenames)
+                        db.session.commit()
+
             except Exception as e:
                 error_msg = f"ERROR: {str(e)}"
                 log_queue.put(f"[{datetime.now().strftime('%H:%M:%S')}] {error_msg}")
                 log_queue.put("__PROCESSING_ERROR__")
                 import traceback
                 traceback.print_exc()
+
+                # Update Job as failed
+                with app.app_context():
+                    job = db.session.get(Job, job_id)
+                    if job:
+                        job.status = 'failed'
+                        job.completed_at = datetime.utcnow()
+                        job.error_message = str(e)
+                        db.session.commit()
             finally:
                 processor = None
 
     # Start background thread
-    thread = threading.Thread(target=process_in_background, args=(user_email, user_locale), daemon=True)
+    thread = threading.Thread(target=process_in_background, args=(user_email, user_locale, user_id), daemon=True)
     thread.start()
 
     return jsonify({
@@ -796,7 +835,7 @@ def upload_file():
     })
 
 # %%
-@app.route('/logs')
+@api_bp.route('/logs')
 @login_required
 def stream_logs():
     """
@@ -847,7 +886,7 @@ def stream_logs():
     return Response(generate(), mimetype='text/event-stream')
 
 # %%
-@app.route('/download/<filename>')
+@api_bp.route('/download/<filename>')
 @login_required
 def download_file(filename):
     """
@@ -888,7 +927,7 @@ def download_file(filename):
         return jsonify({'error': str(e)}), 500
 
 # %%
-@app.route('/results')
+@api_bp.route('/results')
 @login_required
 def get_results():
     """
@@ -929,35 +968,35 @@ def get_results():
         files.append({
             'name': os.path.basename(result['mp3_file']),
             'type': 'MP3 Audio',
-            'url': url_for('download_file', filename=os.path.basename(result['mp3_file']))
+            'url': url_for('api.download_file', filename=os.path.basename(result['mp3_file']))
         })
 
     if 'wav_file' in result:
         files.append({
             'name': os.path.basename(result['wav_file']),
             'type': 'WAV Audio',
-            'url': url_for('download_file', filename=os.path.basename(result['wav_file']))
+            'url': url_for('api.download_file', filename=os.path.basename(result['wav_file']))
         })
 
     if 'csv_file' in result:
         files.append({
             'name': os.path.basename(result['csv_file']),
             'type': 'Diarization CSV',
-            'url': url_for('download_file', filename=os.path.basename(result['csv_file']))
+            'url': url_for('api.download_file', filename=os.path.basename(result['csv_file']))
         })
 
     if 'txt_file' in result:
         files.append({
             'name': os.path.basename(result['txt_file']),
             'type': 'Transcription TXT',
-            'url': url_for('download_file', filename=os.path.basename(result['txt_file']))
+            'url': url_for('api.download_file', filename=os.path.basename(result['txt_file']))
         })
 
     if 'minuta_file' in result:
         files.append({
             'name': os.path.basename(result['minuta_file']),
             'type': 'AI Minutes',
-            'url': url_for('download_file', filename=os.path.basename(result['minuta_file']))
+            'url': url_for('api.download_file', filename=os.path.basename(result['minuta_file']))
         })
 
     return jsonify({
@@ -966,33 +1005,174 @@ def get_results():
     })
 
 # %%
-@app.route('/status')
+@api_bp.route('/status')
 @login_required
 def get_status():
     """
-    Return the current processing status of the application.
-
-    This route reports whether a media file is currently being processed by
-    checking the global processing lock. It allows the client to determine if
-    a new request can be submitted or if a job is still in progress.
+    Return the current server status including uptime and processing state.
 
     Returns
     -------
     flask.Response
-        A JSON response with a single boolean field:
-
-        - ``processing`` : bool  
-        ``True`` if a processing job is currently running, ``False`` otherwise.
-
-    Notes
-    -----
-    - The status is derived from ``processing_lock.locked()``.
-    - This endpoint is intended for lightweight polling by the frontend to
-    manage UI state and prevent concurrent submissions.
+        A JSON response with server status, uptime, and processing state.
     """
     return jsonify({
+        'status': 'online',
+        'server_time': datetime.now().isoformat(),
+        'uptime_since': boot_time.strftime('%Y-%m-%d %H:%M:%S'),
         'processing': processing_lock.locked()
     })
+
+# %%
+# ========================================= NEW API ENDPOINTS ==========================================
+# %%
+
+def _check_database():
+    """Check if the database is accessible."""
+    try:
+        db.session.execute(db.text('SELECT 1'))
+        return True
+    except Exception:
+        return False
+
+def _check_uploads_folder():
+    """Check if the uploads folder exists and is writable."""
+    folder = app.config['UPLOAD_FOLDER']
+    return os.path.isdir(folder) and os.access(folder, os.W_OK)
+
+def _check_ffmpeg():
+    """Check if ffmpeg is available."""
+    try:
+        return (shutil.which('ffmpeg') is not None or
+                os.path.exists('codecs/ffmpeg_windows/ffmpeg-master-latest-win64-gpl-shared/bin/ffmpeg.exe'))
+    except Exception:
+        return False
+
+@api_bp.route('/health')
+def health_check():
+    """
+    Health check endpoint that verifies critical dependencies.
+
+    Returns HTTP 200 if all services are healthy, HTTP 503 if any service
+    is down. Does not require authentication.
+    """
+    services = {
+        'database': _check_database(),
+        'uploads_folder': _check_uploads_folder(),
+        'ffmpeg': _check_ffmpeg()
+    }
+    is_ok = all(services.values())
+    status_code = 200 if is_ok else 503
+    return jsonify({
+        'status': 'ok' if is_ok else 'critical',
+        'services': services
+    }), status_code
+
+@api_bp.route('/config')
+@login_required
+def get_config():
+    """
+    Return available configuration options for the application.
+    """
+    return jsonify({
+        'success': True,
+        'data': {
+            'whisper_models': ['tiny', 'base', 'small', 'medium', 'large'],
+            'ollama_models': ['qwen3-vl:235b', 'gpt-oss:120b', 'llama3.2:90b', 'mistral-large:123b'],
+            'supported_formats': ['mp4', 'avi', 'mov', 'mkv', 'flv', 'wmv', 'webm', 'wav', 'mp3', 'ogg', 'flac', 'm4a'],
+            'max_file_size_gb': 5
+        }
+    })
+
+def _mask_token(token):
+    """Mask a token for safe display, e.g. 'hf_abc...xyz'."""
+    if not token or len(token) < 8:
+        return ''
+    return token[:6] + '...' + token[-3:]
+
+@api_bp.route('/user/tokens')
+@login_required
+def get_user_tokens():
+    """
+    Return the current user's stored tokens (masked for security).
+    """
+    return jsonify({
+        'success': True,
+        'data': {
+            'hf_token': _mask_token(current_user.hf_token),
+            'ollama_token': _mask_token(current_user.ollama_token),
+            'hf_token_set': bool(current_user.hf_token),
+            'ollama_token_set': bool(current_user.ollama_token)
+        }
+    })
+
+@api_bp.route('/user/tokens', methods=['PUT'])
+@login_required
+def update_user_tokens():
+    """
+    Update the current user's API tokens.
+
+    Accepts JSON body with optional 'hf_token' and/or 'ollama_token' fields.
+    """
+    data = request.get_json()
+    if not data:
+        return jsonify({'success': False, 'error': {'code': 'ERR_NO_DATA', 'message': 'No data provided'}}), 400
+
+    if 'hf_token' in data:
+        current_user.hf_token = data['hf_token']
+    if 'ollama_token' in data:
+        current_user.ollama_token = data['ollama_token']
+
+    try:
+        db.session.commit()
+        return jsonify({'success': True, 'message': 'Tokens updated'})
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'error': {'code': 'ERR_DB', 'message': str(e)}}), 500
+
+@api_bp.route('/files/<filename>', methods=['DELETE'])
+@login_required
+def delete_file(filename):
+    """
+    Delete a specific result file from the uploads folder.
+    """
+    filepath = os.path.join(app.config['UPLOAD_FOLDER'], filename)
+
+    if not os.path.exists(filepath):
+        return jsonify({'success': False, 'error': {'code': 'ERR_FILE_NOT_FOUND', 'message': i18n.t('err_file_not_found')}}), 404
+
+    try:
+        os.remove(filepath)
+        return jsonify({'success': True, 'message': f'File {filename} deleted'})
+    except Exception as e:
+        return jsonify({'success': False, 'error': {'code': 'ERR_DELETE', 'message': str(e)}}), 500
+
+@api_bp.route('/history')
+@login_required
+def get_history():
+    """
+    Return the processing history for the current user.
+    """
+    jobs = Job.query.filter_by(user_id=current_user.id).order_by(Job.created_at.desc()).all()
+    history = []
+    for job in jobs:
+        history.append({
+            'id': job.id,
+            'original_filename': job.original_filename,
+            'status': job.status,
+            'whisper_model': job.whisper_model,
+            'created_at': job.created_at.isoformat() if job.created_at else None,
+            'completed_at': job.completed_at.isoformat() if job.completed_at else None,
+            'result_files': json.loads(job.result_files) if job.result_files else [],
+            'error_message': job.error_message
+        })
+    return jsonify({
+        'success': True,
+        'data': history
+    })
+
+# Register the API Blueprint
+app.register_blueprint(api_bp)
 
 # %%
 # =============================================== MAIN ===============================================
