@@ -9,12 +9,12 @@ ENV PYTHONUNBUFFERED=1
 # - ffmpeg: esencial para procesamiento de audio/video
 # - libpq-dev, gcc: para dependencias de python si fueran necesarias
 # - curl: para validaciones de red
-RUN apt-get update && apt-get install -y --no-install-recommends 
-    ffmpeg 
-    gcc 
-    python3-dev 
-    curl 
-    && apt-get clean 
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ffmpeg \
+    gcc \
+    python3-dev \
+    curl \
+    && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
 # Establecer el directorio de trabajo
@@ -25,7 +25,7 @@ COPY requirements.txt .
 
 # Instalar dependencias de Python
 # Nota: Instalamos torch primero para asegurar compatibilidad si es necesario
-RUN pip install --no-cache-dir --upgrade pip && 
+RUN pip install --no-cache-dir --upgrade pip && \
     pip install --no-cache-dir -r requirements.txt
 
 # Copiar el resto del código de la aplicación
