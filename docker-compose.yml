@@ -1,0 +1,29 @@
+services:
+  atm-app:
+    build: .
+    container_name: atm_web_app
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./uploads:/app/uploads
+      - ./instance:/app/instance
+    environment:
+      - FLASK_APP=app.py
+      - FLASK_ENV=production
+      # Aquí puedes añadir tus tokens si prefieres no usar el archivo .env
+      # - HUGGINGFACE_TOKEN=${HUGGINGFACE_TOKEN}
+      # - OLLAMA_API_KEY=${OLLAMA_API_KEY}
+    #restart: unless-stopped
+    restart: always
+    # Descomenta las siguientes líneas si tienes una GPU NVIDIA y nvidia-container-toolkit instalado
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: 1
+    #           capabilities: [gpu]
+
+networks:
+  default:
+    name: atm_network

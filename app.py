@@ -761,7 +761,7 @@ def upload_file():
                 # Generate minutes if requested
                 if generate_minutes and ollama_token:
                     try:
-                        log_queue.put(f"[{datetime.now().strftime('%H:%M:%S')}] Generating minutes with AI...")
+                        log_queue.put(f"[{datetime.now().strftime('%H:%M:%S')}] {i18n.t_raw('log_generating_minutes', user_locale)}")
                         from atm_gui import generate_minutes_with_ollama
 
                         # Create a callback that adds timestamps
@@ -778,9 +778,9 @@ def upload_file():
                         )
 
                         result['minuta_file'] = minuta_file
-                        log_queue.put(f"[{datetime.now().strftime('%H:%M:%S')}] ✅ Minutes generated: {os.path.basename(minuta_file)}")
+                        log_queue.put(f"[{datetime.now().strftime('%H:%M:%S')}] {i18n.t_raw('log_minutes_generated', user_locale, os.path.basename(minuta_file))}")
                     except Exception as e:
-                        log_queue.put(f"[{datetime.now().strftime('%H:%M:%S')}] ⚠️ Error generating minutes: {str(e)}")
+                        log_queue.put(f"[{datetime.now().strftime('%H:%M:%S')}] {i18n.t_raw('log_minutes_error', user_locale, str(e))}")
 
                 # Success message
                 end_time_total = time.time()
