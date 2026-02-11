@@ -132,7 +132,7 @@ app = Flask(__name__)
 app.config['SECRET_KEY'] = 'audio-to-minutes-secret-key-change-in-production'
 app.config['UPLOAD_FOLDER'] = 'uploads'
 #app.config['UPLOAD_FOLDER'] = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'uploads')
-app.config['MAX_CONTENT_LENGTH'] = 500 * 1024 * 1024 * 1024 # 10gb max file size
+app.config['MAX_CONTENT_LENGTH'] = 5 * 1024 * 1024 * 1024 # 5GB max file size
 app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///users.db'
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
@@ -400,7 +400,7 @@ def login():
         password = request.form.get('password')
 
         if not email or not password:
-            flash('Please enter email and password')
+            flash(i18n.t('flash_enter_credentials'))
             return render_template('login.html')
 
         user = User.query.filter_by(email=email).first()
@@ -409,7 +409,7 @@ def login():
             login_user(user)
             return redirect(url_for('index'))
         else:
-            flash('Invalid email or password. Please try again or register.')
+            flash(i18n.t('flash_invalid_credentials'))
 
     return render_template('login.html')
 
@@ -424,16 +424,16 @@ def register():
         confirm_password = request.form.get('confirm_password')
 
         if not email.endswith('@infinite.com'):
-            flash('Registration restricted to @infinite.com emails only.')
+            flash(i18n.t('flash_email_restricted'))
             return render_template('register.html')
 
         if password != confirm_password:
-            flash('Passwords do not match.')
+            flash(i18n.t('flash_passwords_mismatch'))
             return render_template('register.html')
 
         existing_user = User.query.filter_by(email=email).first()
         if existing_user:
-            flash('Email already registered. Please log in.')
+            flash(i18n.t('flash_email_exists'))
             return redirect(url_for('login'))
 
         # Create new user
@@ -442,7 +442,7 @@ def register():
         db.session.add(new_user)
         db.session.commit()
         
-        flash('Registration successful! Please log in.')
+        flash(i18n.t('flash_register_success'))
         return redirect(url_for('login'))
 
     return render_template('register.html')
@@ -467,10 +467,10 @@ def forgot_password():
             """
             
             send_email(email, "Password Reset - Audio To Minutes", html_content)
-            flash('An email has been sent with instructions to reset your password.', 'info')
+            flash(i18n.t('flash_reset_sent'), 'info')
         else:
             # Security: Don't reveal if user exists or not, but for internal app simple feedback is ok
-            flash('If that email exists, a reset link has been sent.', 'info')
+            flash(i18n.t('flash_reset_sent_generic'), 'info')
 
     return render_template('forgot_password.html')
 
@@ -479,7 +479,7 @@ def reset_password(token):
     try:
         email = serializer.loads(token, salt='password-reset-salt', max_age=1800) # 30 mins
     except Exception:
-        flash('The reset link is invalid or has expired.', 'error')
+        flash(i18n.t('flash_reset_invalid'), 'error')
         return redirect(url_for('forgot_password'))
 
     if request.method == 'POST':
@@ -487,17 +487,17 @@ def reset_password(token):
         confirm_password = request.form.get('confirm_password')
 
         if password != confirm_password:
-            flash('Passwords do not match.')
+            flash(i18n.t('flash_passwords_mismatch'))
             return render_template('reset_password.html')
 
         user = User.query.filter_by(email=email).first()
         if user:
             user.set_password(password)
             db.session.commit()
-            flash('Your password has been updated! You can now log in.', 'info')
+            flash(i18n.t('flash_password_updated'), 'info')
             return redirect(url_for('login'))
         else:
-            flash('User not found.', 'error')
+            flash(i18n.t('flash_user_not_found'), 'error')
             return redirect(url_for('login'))
 
     return render_template('reset_password.html')
@@ -626,14 +626,14 @@ def upload_file():
     if processing_lock.locked():
         return jsonify({
             'success': False,
-            'error': 'A file is already being processed. Please wait.'
+            'error': i18n.t('err_already_processing')
         }), 409
 
     # Validate file
     if 'file' not in request.files:
         return jsonify({
             'success': False,
-            'error': 'No file provided'
+            'error': i18n.t('err_no_file')
         }), 400
 
     file = request.files['file']
@@ -641,13 +641,13 @@ def upload_file():
     if file.filename == '':
         return jsonify({
             'success': False,
-            'error': 'No file selected'
+            'error': i18n.t('err_no_file_selected')
         }), 400
 
     if not allowed_file(file.filename):
         return jsonify({
             'success': False,
-            'error': 'Invalid file format. Supported: mp4, avi, mov, mkv, wav, mp3'
+            'error': i18n.t('err_invalid_format')
         }), 400
 
     # Get configuration from form
@@ -662,7 +662,7 @@ def upload_file():
     if not is_valid:
         return jsonify({
             'success': False,
-            'error': f'Invalid Hugging Face token: {msg}'
+            'error': i18n.t('err_invalid_hf_token', msg)
         }), 400
 
     # Validate Ollama token if minutes generation is enabled
@@ -694,7 +694,7 @@ def upload_file():
     except Exception as e:
         return jsonify({
             'success': False,
-            'error': f'Error saving file: {str(e)}'
+            'error': i18n.t('err_file_save_error', str(e))
         }), 500
 
     # Clear log queue
@@ -881,7 +881,7 @@ def download_file(filename):
         filepath = os.path.join(app.config['UPLOAD_FOLDER'], filename)
 
         if not os.path.exists(filepath):
-            return jsonify({'error': 'File not found'}), 404
+            return jsonify({'error': i18n.t('err_file_not_found')}), 404
 
         return send_file(filepath, as_attachment=True)
     except Exception as e:
@@ -920,7 +920,7 @@ def get_results():
     result = app.config.get('LAST_RESULT')
 
     if not result:
-        return jsonify({'success': False, 'error': 'No results available'})
+        return jsonify({'success': False, 'error': i18n.t('err_no_results')})
 
     # Generate download links
     files = []

@@ -10,15 +10,15 @@
     <div class="container">                <div class="user-actions">
                     <!-- Language Switcher -->
                     <div class="lang-switcher">
-                        <a href="{{ url_for('set_language', lang='en') }}" 
-                           class="lang-link {{ 'lang-active' if current_locale == 'en' else 'lang-inactive' }}" 
+                        <a href="{{ url_for('set_language', lang='en') }}"
+                           class="lang-link {{ 'lang-active' if current_locale == 'en' else 'lang-inactive' }}"
                            title="English">🇺🇸</a>
                         <span class="lang-divider">|</span>
-                        <a href="{{ url_for('set_language', lang='es') }}" 
-                           class="lang-link {{ 'lang-active' if current_locale == 'es' else 'lang-inactive' }}" 
+                        <a href="{{ url_for('set_language', lang='es') }}"
+                           class="lang-link {{ 'lang-active' if current_locale == 'es' else 'lang-inactive' }}"
                            title="Español">🇪🇸</a>
                     </div>
-                    
+
                     <div class="user-meta">
                         <span class="user-email">{{ current_user.email }}</span>
                         <a href="{{ url_for('logout') }}" class="btn-logout">{{ t('logout') }}</a>
@@ -29,9 +29,9 @@
             <div class="header-container">
                 <div class="header-titles">
                     <h1>🎙️ {{ t('app_title') }}</h1>
-                    <p class="subtitle">Web Interface for Audio/Video Transcription with Speaker Diarization</p>
+                    <p class="subtitle">{{ t('subtitle') }}</p>
                 </div>
-                
+
 
             </div>
         </header>
@@ -49,7 +49,7 @@
                             </svg>
                             <p class="drop-zone-text">{{ t('drag_drop') }}</p>
                             <p class="drop-zone-hint">{{ t('or_click') }}</p>
-                            <p class="drop-zone-hint" style="margin-top: 5px; font-size: 0.8em;">Supported: MP4, AVI, MOV, MKV, WAV, MP3 (max 500MB)</p>
+                            <p class="drop-zone-hint" style="margin-top: 5px; font-size: 0.8em;">{{ t('supported_formats') }}</p>
                         </div>
                         <input type="file" id="fileInput" accept=".mp4,.avi,.mov,.mkv,.flv,.wmv,.webm,.wav,.mp3,.ogg,.flac,.m4a" hidden>
                     </div>
@@ -62,24 +62,24 @@
 
             <!-- Configuration Section -->
             <section class="section config-section">
-                <h2>⚙️ Configuration</h2>
+                <h2>⚙️ {{ t('configuration') }}</h2>
                 <div class="config-grid">
                     <!-- Whisper Model -->
                     <div class="form-group">
-                        <label for="whisperModel">Whisper Model:</label>
+                        <label for="whisperModel">{{ t('whisper_model_label') }}</label>
                         <select id="whisperModel" class="form-control">
-                            <option value="tiny">Tiny (Fastest)</option>
-                            <option value="base" selected>Base (Recommended)</option>
-                            <option value="small">Small (Better)</option>
-                            <option value="medium">Medium (Accurate)</option>
-                            <option value="large">Large (Best)</option>
+                            <option value="tiny">{{ t('whisper_tiny') }}</option>
+                            <option value="base" selected>{{ t('whisper_base') }}</option>
+                            <option value="small">{{ t('whisper_small') }}</option>
+                            <option value="medium">{{ t('whisper_medium') }}</option>
+                            <option value="large">{{ t('whisper_large') }}</option>
                         </select>
                     </div>
 
                     <!-- Hugging Face Token -->
                     <div class="form-group">
                         <label for="hfToken">
-                            Hugging Face Token:
+                            {{ t('hf_token_label') }}
                             <span class="required">*</span>
                         </label>
                         <div class="input-with-indicator">
@@ -95,22 +95,22 @@
                     <div class="form-group checkbox-group">
                         <label class="checkbox-label">
                             <input type="checkbox" id="generateMinutes">
-                            <span>Generate minutes with AI</span>
+                            <span>{{ t('generate_minutes_label') }}</span>
                         </label>
                     </div>
 
                     <!-- Ollama Token -->
                     <div class="form-group">
-                        <label for="ollamaToken">Ollama Token:</label>
+                        <label for="ollamaToken">{{ t('ollama_token_label') }}</label>
                         <div class="input-with-indicator">
-                            <input type="password" id="ollamaToken" class="form-control" placeholder="Ollama API key" value="{{ ollama_token }}" disabled>
+                            <input type="password" id="ollamaToken" class="form-control" placeholder="{{ t('ollama_api_key_placeholder') }}" value="{{ ollama_token }}" disabled>
                             <span class="token-indicator" id="ollamaIndicator"></span>
                         </div>
                     </div>
 
                     <!-- Ollama Model -->
                     <div class="form-group">
-                        <label for="ollamaModel">Ollama Model:</label>
+                        <label for="ollamaModel">{{ t('ollama_model_label') }}</label>
                         <select id="ollamaModel" class="form-control" disabled>
                             <option value="qwen3-vl:235b">Qwen3-VL (235B)</option>
                             <option value="gpt-oss:120b">GPT-OSS (120B)</option>
@@ -145,7 +145,7 @@
 
             <!-- Execution Log -->
             <section class="section log-section">
-                <h2>📋 Execution Log</h2>
+                <h2>📋 {{ t('execution_log') }}</h2>
                 <div class="log-container" id="logContainer">
                     <div class="log-entry welcome">
                         <span class="log-time">[--:--:--]</span>
@@ -153,17 +153,17 @@
                     </div>
                     <div class="log-entry welcome">
                         <span class="log-time">[--:--:--]</span>
-                        <span class="log-message">Upload a file, configure settings, and click '{{ t('process_btn') }}' to start.</span>
+                        <span class="log-message">{{ t('welcome_instructions', t('process_btn')) }}</span>
                     </div>
                 </div>
             </section>
 
             <!-- Results Section (hidden by default) -->
             <section class="section results-section" id="resultsSection" style="display: none;">
-                <h2>📥 Download Results</h2>
-                
+                <h2>📥 {{ t('download_results') }}</h2>
+
                 <div class="alert alert-warning" style="background-color: #fff3cd; color: #856404; padding: 10px; border-radius: 5px; margin-bottom: 15px; border: 1px solid #ffeeba;">
-                    <strong>⚠️ Important:</strong> All generated files are automatically deleted <strong>6 hours</strong> after processing. Please download your results immediately.
+                    <strong>⚠️ {{ t('important_label') }}</strong> {{ t('auto_delete_warning') | safe }}
                 </div>
 
                 <div class="results-grid" id="resultsGrid">
@@ -174,9 +174,20 @@
 
         <!-- Footer -->
         <footer class="footer">
-            <p>{{ t('app_title') }} Web Interface | Powered by Whisper, pyannote.audio & Ollama</p>
+            <p>{{ t('app_title') }} {{ t('footer_text') }}</p>
         </footer>
     </div>
+
+    <!-- i18n translations for JavaScript -->
+    <script>
+        window.i18n = {
+            invalid_file_format: "{{ t('invalid_file_format') }}",
+            file_too_large: "{{ t('file_too_large') }}",
+            process_completed: "{{ t('process_completed') }}",
+            process_failed: "{{ t('process_failed') }}",
+            download: "{{ t('download') }}"
+        };
+    </script>
 
     <!-- JavaScript -->
     <script src="{{ url_for('static', filename='js/app.js') }}"></script>

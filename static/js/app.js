@@ -74,14 +74,14 @@ function handleFileSelect(file) {
     const fileExt = file.name.split('.').pop().toLowerCase();
 
     if (!allowedExtensions.includes(fileExt)) {
-        alert('Invalid file format. Please select a video or audio file.');
+        alert(window.i18n.invalid_file_format);
         return;
     }
 
-    // Validate file size (500 MB)
-    const maxSize = 500 * 1024 * 1024 * 1024; // 500 MB in bytes
+    // Validate file size (5 GB)
+    const maxSize = 5 * 1024 * 1024 * 1024; // 5 GB in bytes
     if (file.size > maxSize) {
-        alert('File is too large. Maximum size is 500 MB.');
+        alert(window.i18n.file_too_large);
         return;
     }
 
@@ -280,7 +280,7 @@ function startLogStream() {
 
             case 'complete':
                 addLog('═'.repeat(50), 'success');
-                addLog('PROCESS COMPLETED SUCCESSFULLY', 'success');
+                addLog(window.i18n.process_completed, 'success');
                 addLog('═'.repeat(50), 'success');
                 resetProcessButton();
                 state.eventSource.close();
@@ -288,7 +288,7 @@ function startLogStream() {
                 break;
 
             case 'error':
-                addLog('Processing failed. Check logs for details.', 'error');
+                addLog(window.i18n.process_failed, 'error');
                 resetProcessButton();
                 state.eventSource.close();
                 break;
@@ -394,7 +394,7 @@ function createResultCard(file) {
         <div class="result-icon">${icon}</div>
         <div class="result-type">${file.type}</div>
         <div class="result-name">${file.name}</div>
-        <a href="${file.url}" class="btn-download" download>Download</a>
+        <a href="${file.url}" class="btn-download" download>${window.i18n.download}</a>
     `;
 
     return card;
