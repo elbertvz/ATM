@@ -1009,18 +1009,17 @@ def get_results():
 @login_required
 def get_status():
     """
-    Return the current server status including uptime and processing state.
+    Return the current server status including uptime.
 
     Returns
     -------
     flask.Response
-        A JSON response with server status, uptime, and processing state.
+        A JSON response with server status and uptime.
     """
     return jsonify({
         'status': 'online',
         'server_time': datetime.now().isoformat(),
-        'uptime_since': boot_time.strftime('%Y-%m-%d %H:%M:%S'),
-        'processing': processing_lock.locked()
+        'uptime_since': boot_time.strftime('%Y-%m-%d %H:%M:%S')
     })
 
 # %%

@@ -753,15 +753,15 @@ class TestStatusRoute:
     Test suite for the /status route.
 
     This class contains tests for the status endpoint that reports
-    whether a processing job is currently running.
+    server status and uptime information.
     """
 
     def test_status_returns_json(self, client):
         """
         Verify that status returns JSON response.
 
-        The status endpoint should return a JSON object with a
-        'processing' boolean field.
+        The status endpoint should return a JSON object with
+        'status', 'server_time', and 'uptime_since' fields.
 
         Parameters
         ----------
@@ -776,8 +776,8 @@ class TestStatusRoute:
         response = client.get('/api/status')
         assert response.status_code == 200
         data = json.loads(response.data)
-        assert 'processing' in data
-        assert isinstance(data['processing'], bool)
+        assert 'status' in data
+        assert data['status'] == 'online'
 
 
 # ======================================= RESULTS ROUTE ================================================

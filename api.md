@@ -99,8 +99,7 @@ fetch('/api/status').then(r => r.json()).then(console.log)
 {
     "status": "online",
     "server_time": "2026-02-11T11:33:44.584442",
-    "uptime_since": "2026-02-11 11:25:28",
-    "processing": false
+    "uptime_since": "2026-02-11 11:25:28"
 }
 ```
 
@@ -109,8 +108,6 @@ fetch('/api/status').then(r => r.json()).then(console.log)
 - [ ] `status` es `"online"`
 - [ ] `server_time` tiene formato ISO 8601 (YYYY-MM-DDTHH:MM:SS)
 - [ ] `uptime_since` tiene formato legible (YYYY-MM-DD HH:MM:SS)
-- [ ] `processing` es `false` cuando no hay archivos procesandose
-- [ ] `processing` es `true` mientras se procesa un archivo (probar subiendo un archivo y consultando inmediatamente)
 
 ---
 
@@ -631,15 +628,14 @@ fetch('/api/history').then(r => r.json()).then(console.log)
 4. **Verificar config:** `GET /api/config` -> ver modelos y formatos
 5. **Ver tokens:** `GET /api/user/tokens` -> verificar si hay tokens guardados
 6. **Actualizar token HF:** `PUT /api/user/tokens` con un token valido
-7. **Verificar status:** `GET /api/status` -> `processing: false`
+7. **Verificar status:** `GET /api/status` -> `status: "online"`
 8. **Subir archivo:** Desde la UI, subir un .mp4 con token HF valido
 9. **Ver logs:** Los logs aparecen en tiempo real en la UI (via `/api/logs` SSE)
-10. **Verificar status durante procesamiento:** `GET /api/status` -> `processing: true`
-11. **Ver resultados:** `GET /api/results` -> lista de archivos generados
-12. **Descargar archivo:** Clic en los botones de descarga o `GET /api/download/{filename}`
-13. **Ver historial:** `GET /api/history` -> el procesamiento aparece como `"completed"`
-14. **Eliminar archivo:** `DELETE /api/files/{filename}` -> `success: true`
-15. **Verificar eliminacion:** `GET /api/download/{filename}` -> error 404
+10. **Ver resultados:** `GET /api/results` -> lista de archivos generados
+11. **Descargar archivo:** Clic en los botones de descarga o `GET /api/download/{filename}`
+12. **Ver historial:** `GET /api/history` -> el procesamiento aparece como `"completed"`
+13. **Eliminar archivo:** `DELETE /api/files/{filename}` -> `success: true`
+14. **Verificar eliminacion:** `GET /api/download/{filename}` -> error 404
 
 ## Notas importantes
 

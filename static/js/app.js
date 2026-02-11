@@ -482,17 +482,3 @@ validatePreloadedTokens();
 // Update process button on page load
 updateProcessButton();
 
-// Check if already processing on page load
-fetch('/api/status')
-    .then(res => res.json())
-    .then(data => {
-        if (data.processing) {
-            state.isProcessing = true;
-            updateProcessButton();
-            elements.processBtn.querySelector('.btn-text').style.display = 'none';
-            elements.processBtn.querySelector('.btn-spinner').style.display = 'inline-block';
-            elements.processingStatus.style.display = 'block';
-            startLogStream();
-        }
-    })
-    .catch(err => console.error('Error checking status:', err));
