@@ -6,6 +6,8 @@ __pycache__/
 
 # C extensions
 *.so
+.env
+.env.backup
 
 # Distribution / packaging
 build/
@@ -23,11 +25,13 @@ _gitignore/
 sdist/
 var/
 .claude/
+.pytest_cache/
 wheels/
 share/python-wheels/
 *.egg-info/
 .installed.cfg
 *.egg
+.vatm/
 MANIFEST
 
 # PyInstaller
@@ -140,3 +144,10 @@ dmypy.json
 
 # Cython debug symbols
 cython_debug/
+
+
+# AI Init
+AGENTS.md
+CLAUDE.md
+GEMINI.md
+audio_to_minutes.log
