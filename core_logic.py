@@ -99,16 +99,11 @@ def save_tokens_to_env(hf_token: str = None, ollama_token: str = None) -> Tuple[
             shutil.copy2(env_path, backup_path)
 
         with open(env_path, 'w', encoding='utf-8') as f:
-            f.write('# Audio-to-Minutes Configuration
-
-')
+            f.write('# Audio-to-Minutes Configuration')
             if final_hf:
-                f.write(f'HUGGINGFACE_TOKEN={final_hf}
-
-')
+                f.write(f'HUGGINGFACE_TOKEN={final_hf}')
             if final_ollama:
-                f.write(f'OLLAMA_API_KEY={final_ollama}
-')
+                f.write(f'OLLAMA_API_KEY={final_ollama}')
         return True, "Tokens saved successfully"
     except Exception as e:
         return False, f"Error saving tokens: {e}"
