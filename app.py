@@ -123,8 +123,8 @@ from models import db, User, Job
 import shutil
 from i18n_manager import i18n
 
-# Import token management functions from atm_gui
-from atm_gui import load_token_from_env, load_ollama_token_from_env, save_tokens_to_env
+# Import token management functions from core_logic (decoupled from GUI)
+from core_logic import load_token_from_env, load_ollama_token_from_env, save_tokens_to_env
 
 # %%
 # ===================================== FLASK APP CONFIGURATION ======================================
@@ -762,7 +762,7 @@ def upload_file():
                 if generate_minutes and ollama_token:
                     try:
                         log_queue.put(f"[{datetime.now().strftime('%H:%M:%S')}] {i18n.t_raw('log_generating_minutes', user_locale)}")
-                        from atm_gui import generate_minutes_with_ollama
+                        from core_logic import generate_minutes_with_ollama
 
                         # Create a callback that adds timestamps
                         def minutes_log_callback(msg):
@@ -774,7 +774,7 @@ def upload_file():
                             transcript_file=result['txt_file'],
                             ollama_token=ollama_token,
                             model=ollama_model,
-                            log_widget=None  # We use our callback instead
+                            log_callback=minutes_log_callback
                         )
 
                         result['minuta_file'] = minuta_file

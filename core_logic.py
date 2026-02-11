@@ -1,0 +1,162 @@
+# ==========================================================================================
+# Author       : Elbert Villarreal (evillarrea@infinite.com)
+# File Name    : core_logic.py
+# Project      : Audio-to-Minutes
+# Module       : Core Logic & Utilities
+# Description  :
+#     Non-GUI core logic extracted from atm_gui.py to ensure Docker compatibility.
+#     Contains token management, environment I/O, and AI minutes generation.
+# ==========================================================================================
+
+import os
+import logging
+from typing import Tuple, Optional, Callable
+from datetime import datetime
+
+# ==================== LOGGER CONFIGURATION ====================
+def setup_logging():
+    logger = logging.getLogger('AudioToMinutesCore')
+    if logger.handlers:
+        return logger
+    
+    logger.setLevel(logging.DEBUG)
+    file_handler = logging.FileHandler('audio_to_minutes.log', encoding='utf-8')
+    file_handler.setLevel(logging.DEBUG)
+    
+    formatter = logging.Formatter(
+        '%(asctime)s - %(name)s - %(levelname)s - %(message)s',
+        datefmt='%Y-%m-%d %H:%M:%S'
+    )
+    file_handler.setFormatter(formatter)
+    logger.addHandler(file_handler)
+    return logger
+
+app_logger = setup_logging()
+
+# ==================== TOKEN HANDLING ====================
+def load_token_from_env() -> str:
+    env_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), '.env')
+    if os.path.exists(env_path):
+        try:
+            from dotenv import load_dotenv
+            load_dotenv(env_path)
+            return os.getenv('HUGGINGFACE_TOKEN', '')
+        except Exception:
+            return ''
+    return ''
+
+def load_ollama_token_from_env() -> str:
+    env_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), '.env')
+    if os.path.exists(env_path):
+        try:
+            from dotenv import load_dotenv
+            load_dotenv(env_path)
+            return os.getenv('OLLAMA_API_KEY', '')
+        except Exception:
+            return ''
+    return ''
+
+def validate_hf_token(token: str) -> Tuple[bool, str]:
+    if not token or not token.strip():
+        return False, "Empty token"
+    token = token.strip()
+    if token == 'insert_token_here':
+        return False, "Example token not valid"
+    if not token.startswith('hf_'):
+        return False, "HF token must start with 'hf_'"
+    if len(token) < 20:
+        return False, "HF token too short"
+    return True, "Valid token"
+
+def validate_ollama_token(token: str) -> Tuple[bool, str]:
+    if not token or not token.strip():
+        return False, "Empty token"
+    token = token.strip()
+    if len(token) < 10:
+        return False, "Token too short"
+    return True, "Valid token"
+
+def save_tokens_to_env(hf_token: str = None, ollama_token: str = None) -> Tuple[bool, str]:
+    env_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), '.env')
+    existing_hf = load_token_from_env()
+    existing_ollama = load_ollama_token_from_env()
+
+    final_hf = hf_token.strip() if hf_token and hf_token.strip() and hf_token != 'insert_token_here' else existing_hf
+    final_ollama = ollama_token.strip() if ollama_token and ollama_token.strip() else existing_ollama
+
+    if final_hf:
+        is_valid, msg = validate_hf_token(final_hf)
+        if not is_valid: return False, f"Invalid HuggingFace token: {msg}"
+
+    if final_ollama:
+        is_valid, msg = validate_ollama_token(final_ollama)
+        if not is_valid: return False, f"Invalid Ollama token: {msg}"
+
+    try:
+        if os.path.exists(env_path):
+            backup_path = env_path + '.backup'
+            import shutil
+            shutil.copy2(env_path, backup_path)
+
+        with open(env_path, 'w', encoding='utf-8') as f:
+            f.write('# Audio-to-Minutes Configuration
+
+')
+            if final_hf:
+                f.write(f'HUGGINGFACE_TOKEN={final_hf}
+
+')
+            if final_ollama:
+                f.write(f'OLLAMA_API_KEY={final_ollama}
+')
+        return True, "Tokens saved successfully"
+    except Exception as e:
+        return False, f"Error saving tokens: {e}"
+
+# ==================== AI MINUTES GENERATION ====================
+def generate_minutes_with_ollama(
+    transcript_file: str,
+    ollama_token: str,
+    model: str = "qwen3-vl:235b",
+    log_callback: Optional[Callable[[str], None]] = None
+) -> str:
+    try:
+        from ollama import Client
+    except ImportError:
+        error_msg = "Library 'ollama' not installed."
+        if log_callback: log_callback(f"ERROR: {error_msg}")
+        raise ImportError(error_msg)
+
+    if log_callback: log_callback(f"Generating minutes with AI (model: {model})...")
+
+    if not os.path.exists(transcript_file):
+        raise FileNotFoundError(f"Transcription file not found: {transcript_file}")
+
+    with open(transcript_file, 'r', encoding='utf-8') as f:
+        transcription = f.read()
+
+    try:
+        client = Client(
+            host="https://ollama.com",
+            headers={'Authorization': f'Bearer {ollama_token}'}
+        )
+    except Exception as e:
+        if log_callback: log_callback(f"ERROR: {str(e)}")
+        raise
+
+    messages = [{'role': 'user', 'content': f'I want you to make detailed minutes of this transcription in English and in MD format: {transcription}'}]
+
+    minutes_content = ""
+    try:
+        for part in client.chat(model, messages=messages, stream=True):
+            minutes_content += part['message']['content']
+    except Exception as e:
+        if log_callback: log_callback(f"ERROR: {str(e)}")
+        raise
+
+    output_file = transcript_file.replace('.txt', '_minuta.txt')
+    with open(output_file, 'w', encoding='utf-8') as f:
+        f.write(minutes_content)
+
+    if log_callback: log_callback(f"✅ Minutes saved to: {os.path.basename(output_file)}")
+    return output_file

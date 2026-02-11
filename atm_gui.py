@@ -86,13 +86,35 @@ When executed as a script, this module starts the Tkinter GUI by invoking
 # %%
 import os
 import threading
-import tkinter as tk
-from tkinter import filedialog, messagebox, ttk
 import logging
 from datetime import datetime
 import time
 
-# %%
+# GUI imports protected for Docker compatibility
+try:
+    import tkinter as tk
+    from tkinter import filedialog, messagebox, ttk
+    GUI_AVAILABLE = True
+except ImportError:
+    GUI_AVAILABLE = False
+    # Define mock classes to avoid NameErrors in headless environments
+    class tk:
+        class Text: pass
+        class Tk: pass
+        class StringVar: pass
+        class BooleanVar: pass
+        END = "end"
+
+# Import core logic (decoupled from GUI)
+from core_logic import (
+    load_token_from_env,
+    load_ollama_token_from_env,
+    validate_hf_token,
+    validate_ollama_token,
+    save_tokens_to_env,
+    generate_minutes_with_ollama
+)
+
 # Import the new AudioTranscriber class
 from AudioTranscript import AudioTranscriber
 
@@ -164,370 +186,370 @@ app_logger = setup_logging()
 # ------------------ Token Handling Functions ------------------ #
 
 # %%
-# ==================== TOKEN LOADING (ENV I/O) ====================
+# ==================== TOKEN LOADING (ENV I/O) (MOVED TO core_logic.py) ====================
 # %%
-def load_token_from_env() -> str:
-    """
-    Load the Hugging Face authentication token from a local ``.env`` file.
-
-    This function looks for a ``.env`` file located in the same directory as the
-    executing Python file. If the file exists, it attempts to load environment
-    variables using ``python-dotenv`` and retrieves the value associated with
-    the
-    ``HUGGINGFACE_TOKEN`` key.
-
-    If the file does not exist, the key is not defined, or any error occurs during
-    loading, an empty string is returned. The function never raises an exception.
-
-    Returns
-    -------
-    str
-        The Hugging Face authentication token if available; otherwise an empty
-        string.
-    """
-    env_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), '.env')
-    if os.path.exists(env_path):
-        try:
-            from dotenv import load_dotenv
-            load_dotenv(env_path)
-            token = os.getenv('HUGGINGFACE_TOKEN', '')
-            return token if token else ''
-        except Exception:
-            return ''
-    return ''
-
-
-# %%
-def load_ollama_token_from_env() -> str:
-    """
-    Load the Ollama API key from a local ``.env`` file.
-
-    This function searches for a ``.env`` file located in the same directory as
-    the executing Python file. If found, it loads environment variables using
-    ``python-dotenv`` and retrieves the value associated with the
-    ``OLLAMA_API_KEY`` key.
-
-    If the file does not exist, the key is missing, or any error occurs while
-    loading the file, the function returns an empty string. The function is
-    designed to fail silently and never raise exceptions.
-
-    Returns
-    -------
-    str
-        The Ollama API key if available; otherwise an empty string.
-    """
-    env_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), '.env')
-    if os.path.exists(env_path):
-        try:
-            from dotenv import load_dotenv
-            load_dotenv(env_path)
-            token = os.getenv('OLLAMA_API_KEY', '')
-            return token if token else ''
-        except Exception:
-            return ''
-    return ''
+# def load_token_from_env() -> str:
+#     """
+#     Load the Hugging Face authentication token from a local ``.env`` file.
+#
+#     This function looks for a ``.env`` file located in the same directory as the
+#     executing Python file. If the file exists, it attempts to load environment
+#     variables using ``python-dotenv`` and retrieves the value associated with
+#     the
+#     ``HUGGINGFACE_TOKEN`` key.
+#
+#     If the file does not exist, the key is not defined, or any error occurs during
+#     loading, an empty string is returned. The function never raises an exception.
+#
+#     Returns
+#     -------
+#     str
+#         The Hugging Face authentication token if available; otherwise an empty
+#         string.
+#     """
+#     env_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), '.env')
+#     if os.path.exists(env_path):
+#         try:
+#             from dotenv import load_dotenv
+#             load_dotenv(env_path)
+#             token = os.getenv('HUGGINGFACE_TOKEN', '')
+#             return token if token else ''
+#         except Exception:
+#             return ''
+#     return ''
 
 
 # %%
-# ==================== TOKEN VALIDATION ====================
-# %%
-def validate_hf_token(token: str) -> tuple[bool, str]:
-    """
-    Validate the format of a Hugging Face authentication token.
-
-    This function performs a series of structural checks on the provided token
-    to determine whether it conforms to the expected Hugging Face token format.
-    The validation is purely syntactic and does not attempt to authenticate the
-    token against Hugging Face services.
-
-    The following checks are applied, in order:
-
-    - The token must not be empty or composed only of whitespace.
-    - The token must not be the placeholder value ``"insert_token_here"``.
-    - The token must start with the ``"hf_"`` prefix.
-    - The token must have a minimum length of 20 characters.
-
-    Parameters
-    ----------
-    token : str
-        The Hugging Face token string to validate.
-
-    Returns
-    -------
-    tuple[bool, str]
-        A tuple ``(is_valid, message)`` where ``is_valid`` indicates whether the
-        token passed all validation checks, and ``message`` contains a human-
-        readable description of the validation result.
-    """
-    if not token or not token.strip():
-        return False, "Empty token"
-
-    token = token.strip()
-
-    if token == 'insert_token_here':
-        return False, "Example token not valid"
-
-    if not token.startswith('hf_'):
-        return False, "HF token must start with 'hf_'"
-
-    if len(token) < 20:
-        return False, "HF token too short"
-
-    return True, "Valid token"
+# def load_ollama_token_from_env() -> str:
+#     """
+#     Load the Ollama API key from a local ``.env`` file.
+#
+#     This function searches for a ``.env`` file located in the same directory as
+#     the executing Python file. If found, it loads environment variables using
+#     ``python-dotenv`` and retrieves the value associated with the
+#     ``OLLAMA_API_KEY`` key.
+#
+#     If the file does not exist, the key is missing, or any error occurs while
+#     loading the file, the function returns an empty string. The function is
+#     designed to fail silently and never raise exceptions.
+#
+#     Returns
+#     -------
+#     str
+#         The Ollama API key if available; otherwise an empty string.
+#     """
+#     env_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), '.env')
+#     if os.path.exists(env_path):
+#         try:
+#             from dotenv import load_dotenv
+#             load_dotenv(env_path)
+#             token = os.getenv('OLLAMA_API_KEY', '')
+#             return token if token else ''
+#         except Exception:
+#             return ''
+#     return ''
 
 
 # %%
-def validate_ollama_token(token: str) -> tuple[bool, str]:
-    """
-    Validate the format of an Ollama API token.
-
-    This function performs basic structural validation on the provided token to
-    determine whether it meets the minimum requirements expected for an Ollama
-    API key. The validation is purely syntactic and does not attempt to verify
-    the token against the Ollama service.
-
-    The following checks are applied:
-
-    - The token must not be empty or contain only whitespace.
-    - The token must have a minimum length of 10 characters.
-
-    Parameters
-    ----------
-    token : str
-        The Ollama API token to validate.
-
-    Returns
-    -------
-    tuple[bool, str]
-        A tuple ``(is_valid, message)`` where ``is_valid`` indicates whether the
-        token passed validation and ``message`` provides a human-readable
-        explanation of the result.
-    """
-    if not token or not token.strip():
-        return False, "Empty token"
-
-    token = token.strip()
-
-    if len(token) < 10:
-        return False, "Token too short"
-
-    return True, "Valid token"
+# ==================== TOKEN VALIDATION (MOVED TO core_logic.py) ====================
+# %%
+# def validate_hf_token(token: str) -> tuple[bool, str]:
+#     """
+#     Validate the format of a Hugging Face authentication token.
+#
+#     This function performs a series of structural checks on the provided token
+#     to determine whether it conforms to the expected Hugging Face token format.
+#     The validation is purely syntactic and does not attempt to authenticate the
+#     token against Hugging Face services.
+#
+#     The following checks are applied, in order:
+#
+#     - The token must not be empty or composed only of whitespace.
+#     - The token must not be the placeholder value ``"insert_token_here"``.
+#     - The token must start with the ``"hf_" heart prefix.
+#     - The token must have a minimum length of 20 characters.
+#
+#     Parameters
+#     ----------
+#     token : str
+#         The Hugging Face token string to validate.
+#
+#     Returns
+#     -------
+#     tuple[bool, str]
+#         A tuple ``(is_valid, message)`` where ``is_valid`` indicates whether the
+#         token passed all validation checks, and ``message`` contains a human-
+#         readable description of the validation result.
+#     """
+#     if not token or not token.strip():
+#         return False, "Empty token"
+#
+#     token = token.strip()
+#
+#     if token == 'insert_token_here':
+#         return False, "Example token not valid"
+#
+#     if not token.startswith('hf_'):
+#         return False, "HF token must start with 'hf_'"
+#
+#     if len(token) < 20:
+#         return False, "HF token too short"
+#
+#     return True, "Valid token"
 
 
 # %%
-# ==================== TOKEN PERSISTENCE (.env WRITER) ====================
+# def validate_ollama_token(token: str) -> tuple[bool, str]:
+#     """
+#     Validate the format of an Ollama API token.
+#
+#     This function performs basic structural validation on the provided token to
+#     determine whether it meets the minimum requirements expected for an Ollama
+#     API key. The validation is purely syntactic and does not attempt to verify
+#     the token against the Ollama service.
+#
+#     The following checks are applied:
+#
+#     - The token must not be empty or contain only whitespace.
+#     - The token must have a minimum length of 10 characters.
+#
+#     Parameters
+#     ----------
+#     token : str
+#         The Ollama API token to validate.
+#
+#     Returns
+#     -------
+#     tuple[bool, str]
+#         A tuple ``(is_valid, message)`` where ``is_valid`` indicates whether the
+#         token passed validation and ``message`` provides a human-readable
+#         explanation of the result.
+#     """
+#     if not token or not token.strip():
+#         return False, "Empty token"
+#
+#     token = token.strip()
+#
+#     if len(token) < 10:
+#         return False, "Token too short"
+#
+#     return True, "Valid token"
+
+
 # %%
-def save_tokens_to_env(hf_token: str = None, ollama_token: str = None) -> tuple[bool, str]:
-    """
-    Persist Hugging Face and Ollama API tokens to a local ``.env`` file.
-
-    This function stores validated API tokens in a ``.env`` file located in the
-    same directory as the executing Python file. If the file already exists, a
-    backup copy with the ``.backup`` suffix is created before overwriting it.
-
-    If a token is not provided, the function preserves the currently stored
-    value (if any). Before writing, all tokens are validated using
-    ``validate_hf_token`` and ``validate_ollama_token`` to ensure they meet the
-    expected format.
-
-    The resulting ``.env`` file includes descriptive comments to guide users
-    and clarify the purpose of each token.
-
-    Parameters
-    ----------
-    hf_token : str, optional
-        The Hugging Face authentication token to save. If ``None`` or empty,
-        the existing stored token (if any) is retained.
-    ollama_token : str, optional
-        The Ollama API token to save. If ``None`` or empty, the existing stored
-        token (if any) is retained.
-
-    Returns
-    -------
-    tuple[bool, str]
-        A tuple ``(success, message)`` where ``success`` indicates whether the
-        tokens were successfully written to the ``.env`` file, and ``message``
-        provides a human-readable description of the outcome.
-    """
-    env_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), '.env')
-
-    # Read existing tokens
-    existing_hf = load_token_from_env()
-    existing_ollama = load_ollama_token_from_env()
-
-    # Use existing tokens if no new ones are provided
-    final_hf = hf_token.strip() if hf_token and hf_token.strip() and hf_token != 'insert_token_here' else existing_hf
-    final_ollama = ollama_token.strip() if ollama_token and ollama_token.strip() else existing_ollama
-
-    # Validate tokens before saving
-    if final_hf:
-        is_valid, msg = validate_hf_token(final_hf)
-        if not is_valid:
-            app_logger.warning(f"Invalid HF token: {msg}")
-            return False, f"Invalid HuggingFace token: {msg}"
-
-    if final_ollama:
-        is_valid, msg = validate_ollama_token(final_ollama)
-        if not is_valid:
-            app_logger.warning(f"Invalid Ollama token: {msg}")
-            return False, f"Invalid Ollama token: {msg}"
-
-    try:
-        # Create backup if previous .env exists
-        if os.path.exists(env_path):
-            backup_path = env_path + '.backup'
-            with open(env_path, 'r', encoding='utf-8') as f_in:
-                with open(backup_path, 'w', encoding='utf-8') as f_out:
-                    f_out.write(f_in.read())
-
-        # Save tokens with explanatory comments
-        with open(env_path, 'w', encoding='utf-8') as f:
-            f.write('# Audio-to-Minutes Configuration\n')
-            f.write('# This file stores the API tokens required for operation\n\n')
-
-            if final_hf:
-                f.write('# Hugging Face token (required for speaker diarization)\n')
-                f.write('# Get it at: https://huggingface.co/settings/tokens\n')
-                f.write(f'HUGGINGFACE_TOKEN={final_hf}\n\n')
-
-            if final_ollama:
-                f.write('# Ollama token (optional for AI minutes generation)\n')
-                f.write(f'OLLAMA_API_KEY={final_ollama}\n')
-
-        app_logger.info("Tokens saved to .env successfully")
-        return True, "Tokens saved successfully"
-    except Exception as e:
-        app_logger.error(f"Error saving tokens to .env: {e}")
-        return False, f"Error saving tokens: {e}"
+# ==================== TOKEN PERSISTENCE (.env WRITER) (MOVED TO core_logic.py) ====================
+# %%
+# def save_tokens_to_env(hf_token: str = None, ollama_token: str = None) -> tuple[bool, str]:
+#     """
+#     Persist Hugging Face and Ollama API tokens to a local ``.env`` file.
+#
+#     This function stores validated API tokens in a ``.env`` file located in the
+#     same directory as the executing Python file. If the file already exists, a
+#     backup copy with the ``.backup`` suffix is created before overwriting it.
+#
+#     If a token is not provided, the function preserves the currently stored
+#     value (if any). Before writing, all tokens are validated using
+#     ``validate_hf_token`` and ``validate_ollama_token`` to ensure they meet the
+#     expected format.
+#
+#     The resulting ``.env`` file includes descriptive comments to guide users
+#     and clarify the purpose of each token.
+#
+#     Parameters
+#     ----------
+#     hf_token : str, optional
+#         The Hugging Face authentication token to save. If ``None`` or empty,
+#         the existing stored token (if any) is retained.
+#     ollama_token : str, optional
+#         The Ollama API token to save. If ``None`` or empty, the existing stored
+#         token (if any) is retained.
+#
+#     Returns
+#     -------
+#     tuple[bool, str]
+#         A tuple ``(success, message)`` where ``success`` indicates whether the
+#         tokens were successfully written to the ``.env`` file, and ``message``
+#         provides a human-readable description of the outcome.
+#     """
+#     env_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), '.env')
+#
+#     # Read existing tokens
+#     existing_hf = load_token_from_env()
+#     existing_ollama = load_ollama_token_from_env()
+#
+#     # Use existing tokens if no new ones are provided
+#     final_hf = hf_token.strip() if hf_token and hf_token.strip() and hf_token != 'insert_token_here' else existing_hf
+#     final_ollama = ollama_token.strip() if ollama_token and ollama_token.strip() else existing_ollama
+#
+#     # Validate tokens before saving
+#     if final_hf:
+#         is_valid, msg = validate_hf_token(final_hf)
+#         if not is_valid:
+#             app_logger.warning(f"Invalid HF token: {msg}")
+#             return False, f"Invalid HuggingFace token: {msg}"
+#
+#     if final_ollama:
+#         is_valid, msg = validate_ollama_token(final_ollama)
+#         if not is_valid:
+#             app_logger.warning(f"Invalid Ollama token: {msg}")
+#             return False, f"Invalid Ollama token: {msg}"
+#
+#     try:
+#         # Create backup if previous .env exists
+#         if os.path.exists(env_path):
+#             backup_path = env_path + '.backup'
+#             with open(env_path, 'r', encoding='utf-8') as f_in:
+#                 with open(backup_path, 'w', encoding='utf-8') as f_out:
+#                     f_out.write(f_in.read())
+#
+#         # Save tokens with explanatory comments
+#         with open(env_path, 'w', encoding='utf-8') as f:
+#             f.write('# Audio-to-Minutes Configuration\n')
+#             f.write('# This file stores the API tokens required for operation\n\n')
+#
+#             if final_hf:
+#                 f.write('# Hugging Face token (required for speaker diarization)\n')
+#                 f.write('# Get it at: https://huggingface.co/settings/tokens\n')
+#                 f.write(f'HUGGINGFACE_TOKEN={final_hf}\n\n')
+#
+#             if final_ollama:
+#                 f.write('# Ollama token (optional for AI minutes generation)\n')
+#                 f.write(f'OLLAMA_API_KEY={final_ollama}\n')
+#
+#         app_logger.info("Tokens saved to .env successfully")
+#         return True, "Tokens saved successfully"
+#     except Exception as e:
+#         app_logger.error(f"Error saving tokens to .env: {e}")
+#         return False, f"Error saving tokens: {e}"
 
 
 # %% [markdown]
-# ==================== AI MINUTES GENERATION (OLLAMA CLIENT) ====================
+# ==================== AI MINUTES GENERATION (OLLAMA CLIENT) (MOVED TO core_logic.py) ====================
 # %%
-def generate_minutes_with_ollama(
-    transcript_file: str,
-    ollama_token: str,
-    model: str = "qwen3-vl:235b",
-    log_widget: tk.Text = None
-) -> str:
-    """
-    Generate detailed meeting minutes from a transcription using Ollama.
-
-    This function reads a text transcription file, sends its contents to an
-    Ollama large language model, and streams back AI-generated meeting minutes
-    in Markdown format. The result is written to a new file with the suffix
-    ``_minuta.txt`` appended to the original transcription filename.
-
-    The function supports optional real-time progress logging through a
-    ``tk.Text`` widget and uses the Ollama Python client to communicate with
-    the Ollama API using a Bearer token.
-
-    Parameters
-    ----------
-    transcript_file : str
-        Path to the ``.txt`` file containing the transcription text.
-    ollama_token : str
-        Ollama API authentication token used to authorize requests.
-    model : str, optional
-        Name of the Ollama model to use for generation. Defaults to
-        ``"qwen3-vl:235b"``.
-    log_widget : tk.Text, optional
-        Optional Tkinter text widget used to display real-time progress and
-        status messages during generation.
-
-    Returns
-    -------
-    str
-        Path to the generated minutes file (``*_minuta.txt``) containing the
-        AI-produced meeting minutes in Markdown format.
-
-    Raises
-    ------
-    ImportError
-        If the ``ollama`` Python package is not installed.
-    FileNotFoundError
-        If the transcription file does not exist.
-    Exception
-        If a connection error occurs or if the Ollama API fails during
-        generation.
-    """
-    try:
-        from ollama import Client
-    except ImportError:
-        error_msg = "Library 'ollama' not installed. Install it with: pip install ollama"
-        app_logger.error(error_msg)
-        if log_widget:
-            append_log(log_widget, f"ERROR: {error_msg}")
-        raise ImportError(error_msg)
-
-    app_logger.info(f"Generating minutes with Ollama (model: {model})")
-    if log_widget:
-        append_log(log_widget, f"Generating minutes with AI (model: {model})...")
-
-    # Read transcription
-    if not os.path.exists(transcript_file):
-        raise FileNotFoundError(f"Transcription file not found: {transcript_file}")
-
-    with open(transcript_file, 'r', encoding='utf-8') as f:
-        transcription = f.read()
-
-    app_logger.info(f"Transcription read: {len(transcription)} characters")
-    if log_widget:
-        append_log(log_widget, f"Transcription loaded: {len(transcription)} characters")
-
-    # Configure Ollama client
-    try:
-        client = Client(
-            host="https://ollama.com",
-            headers={'Authorization': f'Bearer {ollama_token}'}
-        )
-    except Exception as e:
-        error_msg = f"Error connecting to Ollama: {str(e)}"
-        app_logger.error(error_msg)
-        if log_widget:
-            append_log(log_widget, f"ERROR: {error_msg}")
-        raise
-
-    # Prepare message
-    messages = [
-        {
-            'role': 'user',
-            'content': f'I want you to make detailed minutes of this transcription in English and in MD format: {transcription}',
-        },
-    ]
-
-    # Generate minutes with streaming
-    app_logger.info("Starting generation with Ollama...")
-    if log_widget:
-        append_log(log_widget, "Generating minutes (this may take several minutes)...")
-
-    minutes_content = ""
-    try:
-        for part in client.chat(model, messages=messages, stream=True):
-            chunk = part['message']['content']
-            minutes_content += chunk
-
-            # Log progress every 100 characters (commented out to avoid log spam)
-            #if len(minutes_content) % 100 == 0 and log_widget:
-            #    append_log(log_widget, f"Generating... ({len(minutes_content)} characters)")
-
-    except Exception as e:
-        error_msg = f"Error during generation with Ollama: {str(e)}"
-        app_logger.error(error_msg)
-        if log_widget:
-            append_log(log_widget, f"ERROR: {error_msg}")
-        raise
-
-    # Save minutes
-    output_file = transcript_file.replace('.txt', '_minuta.txt')
-    with open(output_file, 'w', encoding='utf-8') as f:
-        f.write(minutes_content)
-
-    app_logger.info(f"Minutes generated: {output_file} ({len(minutes_content)} characters)")
-    if log_widget:
-        append_log(log_widget, f"✅ Minutes saved to: {output_file}")
-
-    return output_file
+# def generate_minutes_with_ollama(
+#     transcript_file: str,
+#     ollama_token: str,
+#     model: str = "qwen3-vl:235b",
+#     log_widget: tk.Text = None
+# ) -> str:
+#     """
+#     Generate detailed meeting minutes from a transcription using Ollama.
+#
+#     This function reads a text transcription file, sends its contents to an
+#     Ollama large language model, and streams back AI-generated meeting minutes
+#     in Markdown format. The result is written to a new file with the suffix
+#     ``_minuta.txt`` appended to the original transcription filename.
+#
+#     The function supports optional real-time progress logging through a
+#     ``tk.Text`` widget and uses the Ollama Python client to communicate with
+#     the Ollama API using a Bearer token.
+#
+#     Parameters
+#     ----------
+#     transcript_file : str
+#         Path to the ``.txt`` file containing the transcription text.
+#     ollama_token : str
+#         Ollama API authentication token used to authorize requests.
+#     model : str, optional
+#         Name of the Ollama model to use for generation. Defaults to
+#         ``"qwen3-vl:235b"``.
+#     log_widget : tk.Text, optional
+#         Optional Tkinter text widget used to display real-time progress and
+#         status messages during generation.
+#
+#     Returns
+#     -------
+#     str
+#         Path to the generated minutes file (``*_minuta.txt``) containing the
+#         AI-produced meeting minutes in Markdown format.
+#
+#     Raises
+#     ------
+#     ImportError
+#         If the ``ollama`` Python package is not installed.
+#     FileNotFoundError
+#         If the transcription file does not exist.
+#     Exception
+#         If a connection error occurs or if the Ollama API fails during
+#         generation.
+#     """
+#     try:
+#         from ollama import Client
+#     except ImportError:
+#         error_msg = "Library 'ollama' not installed. Install it with: pip install ollama"
+#         app_logger.error(error_msg)
+#         if log_widget:
+#             append_log(log_widget, f"ERROR: {error_msg}")
+#         raise ImportError(error_msg)
+#
+#     app_logger.info(f"Generating minutes with Ollama (model: {model})")
+#     if log_widget:
+#         append_log(log_widget, f"Generating minutes with AI (model: {model})...")
+#
+#     # Read transcription
+#     if not os.path.exists(transcript_file):
+#         raise FileNotFoundError(f"Transcription file not found: {transcript_file}")
+#
+#     with open(transcript_file, 'r', encoding='utf-8') as f:
+#         transcription = f.read()
+#
+#     app_logger.info(f"Transcription read: {len(transcription)} characters")
+#     if log_widget:
+#         append_log(log_widget, f"Transcription loaded: {len(transcription)} characters")
+#
+#     # Configure Ollama client
+#     try:
+#         client = Client(
+#             host="https://ollama.com",
+#             headers={'Authorization': f'Bearer {ollama_token}'}
+#         )
+#     except Exception as e:
+#         error_msg = f"Error connecting to Ollama: {str(e)}"
+#         app_logger.error(error_msg)
+#         if log_widget:
+#             append_log(log_widget, f"ERROR: {error_msg}")
+#         raise
+#
+#     # Prepare message
+#     messages = [
+#         {
+#             'role': 'user',
+#             'content': f'I want you to make detailed minutes of this transcription in English and in MD format: {transcription}',
+#         },
+#     ]
+#
+#     # Generate minutes with streaming
+#     app_logger.info("Starting generation with Ollama...")
+#     if log_widget:
+#         append_log(log_widget, "Generating minutes (this may take several minutes)...")
+#
+#     minutes_content = ""
+#     try:
+#         for part in client.chat(model, messages=messages, stream=True):
+#             chunk = part['message']['content']
+#             minutes_content += chunk
+#
+#             # Log progress every 100 characters (commented out to avoid log spam)
+#             #if len(minutes_content) % 100 == 0 and log_widget:
+#             #    append_log(log_widget, f"Generating... ({len(minutes_content)} characters)")
+#
+#     except Exception as e:
+#         error_msg = f"Error during generation with Ollama: {str(e)}"
+#         app_logger.error(error_msg)
+#         if log_widget:
+#             append_log(log_widget, f"ERROR: {error_msg}")
+#         raise
+#
+#     # Save minutes
+#     output_file = transcript_file.replace('.txt', '_minuta.txt')
+#     with open(output_file, 'w', encoding='utf-8') as f:
+#         f.write(minutes_content)
+#
+#     app_logger.info(f"Minutes generated: {output_file} ({len(minutes_content)} characters)")
+#     if log_widget:
+#         append_log(log_widget, f"✅ Minutes saved to: {output_file}")
+#
+#     return output_file
 
 
 # %% [markdown]
@@ -725,7 +747,7 @@ def process_file(
                     transcript_file=result['txt_file'],
                     ollama_token=ollama_token,
                     model=ollama_model,
-                    log_widget=log_widget
+                    log_callback=lambda msg: append_log(log_widget, msg)
                 )
 
                 append_log(log_widget, f"Minutes generated: {minuta_file}")
@@ -1002,6 +1024,10 @@ def build_gui() -> None:
       which triggers validation and enables/disables Ollama-related controls.
     """
 
+    if not GUI_AVAILABLE:
+        print("ERROR: GUI is not available in this environment (tkinter missing).")
+        return
+
     app_logger.info("="*60)
     app_logger.info("Starting Audio-to-Minutes GUI")
     app_logger.info("="*60)
@@ -1193,10 +1219,14 @@ def build_gui() -> None:
 # -----------------------------------
 # Your code has been rated at 8.67/10
 
-# %%
+    # %%
 # ==================== APPLICATION ENTRY POINT ====================
 # %%
 if __name__ == "__main__":
-    build_gui()
+    if GUI_AVAILABLE:
+        build_gui()
+    else:
+        print("GUI is not available in this environment (tkinter missing).")
+        print("Please use the web interface (app.py) or CLI (AudioTranscript.py).")
 
 # %%
