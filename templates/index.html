@@ -143,6 +143,32 @@
                 </div>
             </section>
 
+            <!-- My Files Section -->
+            <section class="section files-list-section">
+                <div class="section-header">
+                    <h2>📁 {{ t('my_files_title') }}</h2>
+                    <button id="refreshFilesBtn" class="btn btn-secondary btn-sm">{{ t('refresh_list') }}</button>
+                </div>
+                <div class="files-table-wrapper">
+                    <table class="files-table">
+                        <thead>
+                            <tr>
+                                <th>{{ t('upload_title') }}</th>
+                                <th>{{ t('file_size') }}</th>
+                                <th>{{ t('created_at') }}</th>
+                                <th>{{ t('actions') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody id="userFilesList">
+                            <!-- Files will be populated here -->
+                            <tr>
+                                <td colspan="4" class="text-center">{{ t('no_files_found') }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
             <!-- Execution Log -->
             <section class="section log-section">
                 <h2>📋 {{ t('execution_log') }}</h2>

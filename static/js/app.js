@@ -25,8 +25,96 @@ const elements = {
     processingStatus: document.getElementById('processingStatus'),
     logContainer: document.getElementById('logContainer'),
     resultsSection: document.getElementById('resultsSection'),
-    resultsGrid: document.getElementById('resultsGrid')
+    resultsGrid: document.getElementById('resultsGrid'),
+    userFilesList: document.getElementById('userFilesList'),
+    refreshFilesBtn: document.getElementById('refreshFilesBtn')
 };
+
+// ==================== USER FILES MANAGEMENT ====================
+
+async function loadUserFiles() {
+    try {
+        const response = await fetch('/api/files');
+        const data = await response.json();
+
+        if (!data.success) {
+            console.error('Error loading files:', data.error);
+            return;
+        }
+
+        elements.userFilesList.innerHTML = '';
+
+        if (data.files.length === 0) {
+            elements.userFilesList.innerHTML = `
+                <tr>
+                    <td colspan="4" class="text-center">${window.i18n.no_files_found || 'No files found.'}</td>
+                </tr>
+            `;
+            return;
+        }
+
+        data.files.forEach(file => {
+            const row = document.createElement('tr');
+            
+            const date = new Date(file.created_at).toLocaleString();
+            const size = formatBytes(file.size);
+
+            row.innerHTML = `
+                <td><span class="file-name-cell">${file.name}</span></td>
+                <td>${size}</td>
+                <td>${date}</td>
+                <td>
+                    <div class="file-actions">
+                        <a href="${file.url}" class="btn btn-secondary btn-sm" download>${window.i18n.download}</a>
+                        <button class="btn btn-danger btn-sm delete-file-btn" data-filename="${file.name}">×</button>
+                    </div>
+                </td>
+            `;
+            elements.userFilesList.appendChild(row);
+        });
+
+        // Add event listeners to delete buttons
+        document.querySelectorAll('.delete-file-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const filename = e.target.getAttribute('data-filename');
+                if (confirm(window.i18n.delete_file_confirm)) {
+                    deleteFile(filename);
+                }
+            });
+        });
+
+    } catch (error) {
+        console.error('Error in loadUserFiles:', error);
+    }
+}
+
+async function deleteFile(filename) {
+    try {
+        const response = await fetch(`/api/files/${filename}`, {
+            method: 'DELETE'
+        });
+        const data = await response.json();
+
+        if (data.success) {
+            loadUserFiles();
+        } else {
+            alert('Error deleting file: ' + (data.error.message || data.error));
+        }
+    } catch (error) {
+        console.error('Error deleting file:', error);
+    }
+}
+
+function formatBytes(bytes, decimals = 2) {
+    if (bytes === 0) return '0 Bytes';
+    const k = 1024;
+    const dm = decimals < 0 ? 0 : decimals;
+    const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
+}
+
+elements.refreshFilesBtn.addEventListener('click', loadUserFiles);
 
 // ==================== FILE UPLOAD HANDLERS ====================
 
@@ -285,6 +373,7 @@ function startLogStream() {
                 resetProcessButton();
                 state.eventSource.close();
                 loadResults();
+                loadUserFiles(); // Refresh files list
                 break;
 
             case 'error':
@@ -478,6 +567,7 @@ async function validatePreloadedTokens() {
 
 // Run validations on page load
 validatePreloadedTokens();
+loadUserFiles(); // Load files on startup
 
 // Update process button on page load
 updateProcessButton();
