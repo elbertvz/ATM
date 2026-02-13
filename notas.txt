@@ -1,0 +1,98 @@
+(.vatm) >python app.py
+============================================================
+Audio To Minutes Web Interface
+============================================================
+Starting server at http://localhost:5000
+Press Ctrl+C to stop
+============================================================
+ * Serving Flask app 'app'
+ * Debug mode: on
+WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:5000
+ * Running on http://10.23.90.10:5000
+Press CTRL+C to quit
+127.0.0.1 - - [12/Feb/2026 18:25:41] "GET / HTTP/1.1" 302 -
+127.0.0.1 - - [12/Feb/2026 18:25:41] "GET /login?next=/ HTTP/1.1" 200 -
+127.0.0.1 - - [12/Feb/2026 18:25:41] "GET /static/css/style.css HTTP/1.1" 304 -
+127.0.0.1 - - [12/Feb/2026 18:25:45] "POST /login HTTP/1.1" 200 -
+127.0.0.1 - - [12/Feb/2026 18:25:45] "GET /static/css/style.css HTTP/1.1" 304 -
+127.0.0.1 - - [12/Feb/2026 18:25:47] "GET /register HTTP/1.1" 200 -
+127.0.0.1 - - [12/Feb/2026 18:25:47] "GET /static/css/style.css HTTP/1.1" 304 -
+127.0.0.1 - - [12/Feb/2026 18:26:05] "POST /register HTTP/1.1" 302 -
+127.0.0.1 - - [12/Feb/2026 18:26:06] "GET /login HTTP/1.1" 302 -
+127.0.0.1 - - [12/Feb/2026 18:26:06] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [12/Feb/2026 18:26:06] "GET /static/css/style.css HTTP/1.1" 304 -
+127.0.0.1 - - [12/Feb/2026 18:26:06] "GET /static/js/app.js HTTP/1.1" 304 -
+127.0.0.1 - - [12/Feb/2026 18:26:06] "POST /api/validate-token HTTP/1.1" 200 -
+127.0.0.1 - - [12/Feb/2026 18:26:06] "GET /api/files HTTP/1.1" 200 -
+127.0.0.1 - - [12/Feb/2026 18:26:06] "POST /api/validate-token HTTP/1.1" 200 -
+Error sending email: The message does not specify a sender and a default sender has not been configured
+127.0.0.1 - - [12/Feb/2026 18:26:24] "POST /api/validate-token HTTP/1.1" 200 -
+127.0.0.1 - - [12/Feb/2026 18:26:32] "POST /api/validate-token HTTP/1.1" 200 -
+127.0.0.1 - - [12/Feb/2026 18:26:58] "POST /api/upload HTTP/1.1" 200 -
+127.0.0.1 - - [12/Feb/2026 18:26:59] "GET /api/logs HTTP/1.1" 200 -
+MoviePy - Writing audio in uploads\evillarreal\evillarreal_20260212_182658_Video_resultado.mp3
+MoviePy - Done.
+MoviePy - Writing audio in uploads\evillarreal\evillarreal_20260212_182658_Video_resultado.wav
+MoviePy - Done.
+C:\Users\evillarreal\OneDrive - Infinite Computer Solutions (India) Limited\Documents\08 GitHub\ATM\.vatm\Lib\site-packages\pyannote\audio\models\blocks\pooling.py:103: UserWarning: std(): degrees of freedom is <= 0. Correction should be strictly less than the reduction factor (input numel divided by output numel). (Triggered internally at C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\ReduceOps.cpp:1857.)
+  std = sequences.std(dim=-1, correction=1)
+127.0.0.1 - - [12/Feb/2026 18:28:22] "DELETE /api/files/evillarreal_20260212_175838_Video_resultado.csv HTTP/1.1" 200 -
+127.0.0.1 - - [12/Feb/2026 18:28:22] "GET /api/files HTTP/1.1" 200 -
+127.0.0.1 - - [12/Feb/2026 18:29:54] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [12/Feb/2026 18:29:54] "GET /static/css/style.css HTTP/1.1" 304 -
+127.0.0.1 - - [12/Feb/2026 18:29:55] "GET /static/js/app.js HTTP/1.1" 304 -
+127.0.0.1 - - [12/Feb/2026 18:29:55] "POST /api/validate-token HTTP/1.1" 200 -
+127.0.0.1 - - [12/Feb/2026 18:29:55] "GET /api/files HTTP/1.1" 200 -
+127.0.0.1 - - [12/Feb/2026 18:29:55] "POST /api/validate-token HTTP/1.1" 200 -
+127.0.0.1 - - [12/Feb/2026 18:30:37] "GET /api/files HTTP/1.1" 200 -
+127.0.0.1 - - [12/Feb/2026 18:30:37] "GET /api/files HTTP/1.1" 200 -
+127.0.0.1 - - [12/Feb/2026 18:30:39] "GET /api/files HTTP/1.1" 200 -
+127.0.0.1 - - [12/Feb/2026 18:30:39] "GET /api/files HTTP/1.1" 200 -
+127.0.0.1 - - [12/Feb/2026 18:30:40] "GET /api/files HTTP/1.1" 200 -
+C:\Users\evillarreal\OneDrive - Infinite Computer Solutions (India) Limited\Documents\08 GitHub\ATM\app.py:767: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+  job.completed_at = datetime.utcnow()
+Exception in thread Thread-21 (process_in_background):
+Traceback (most recent call last):
+  File "C:\Users\evillarreal\OneDrive - Infinite Computer Solutions (India) Limited\Documents\08 GitHub\ATM\app.py", line 781, in process_in_background
+    send_email(user_email, subject, html_body)
+    ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\evillarreal\OneDrive - Infinite Computer Solutions (India) Limited\Documents\08 GitHub\ATM\app.py", line 196, in send_email
+    msg = Message(
+        subject,
+    ...<2 lines>...
+        sender=app.config['MAIL_DEFAULT_SENDER']
+    )
+  File "C:\Users\evillarreal\OneDrive - Infinite Computer Solutions (India) Limited\Documents\08 GitHub\ATM\.vatm\Lib\site-packages\flask_mail\__init__.py", line 295, in __init__
+    sender = sender or current_app.extensions["mail"].default_sender
+                       ^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\evillarreal\OneDrive - Infinite Computer Solutions (India) Limited\Documents\08 GitHub\ATM\.vatm\Lib\site-packages\werkzeug\local.py", line 318, in __get__
+    obj = instance._get_current_object()
+  File "C:\Users\evillarreal\OneDrive - Infinite Computer Solutions (India) Limited\Documents\08 GitHub\ATM\.vatm\Lib\site-packages\werkzeug\local.py", line 519, in _get_current_object
+    raise RuntimeError(unbound_message) from None
+RuntimeError: Working outside of application context.
+
+This typically means that you attempted to use functionality that needed
+the current application. To solve this, set up an application context
+with app.app_context(). See the documentation for more information.
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\evillarreal\AppData\Local\Programs\Python\Python313\Lib\threading.py", line 1043, in _bootstrap_inner
+    self.run()
+    ~~~~~~~~^^
+  File "C:\Users\evillarreal\AppData\Local\Programs\Python\Python313\Lib\threading.py", line 994, in run
+    self._target(*self._args, **self._kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\evillarreal\OneDrive - Infinite Computer Solutions (India) Limited\Documents\08 GitHub\ATM\app.py", line 784, in process_in_background
+    log_queue.put(f"[{datetime.now().strftime('%H:%M:%S')}] ERROR: {str(e)}")
+    ^^^^^^^^^
+NameError: name 'log_queue' is not defined
+127.0.0.1 - - [12/Feb/2026 18:31:10] "GET /api/files HTTP/1.1" 200 -
+127.0.0.1 - - [12/Feb/2026 22:57:26] "GET /api/files HTTP/1.1" 200 -
+Run time of job "cleanup_uploads (trigger: interval[6:00:00], next run at: 2026-02-13 00:25:35 CST)" was missed by 4:09:10.081140
+[12:25:35] Starting cleanup of files older than 6 hours...
+Error deleting directory uploads\evillarreal: [WinError 5] Access is denied: 'uploads\\evillarreal'
+[12:25:35] Cleanup complete. Removed 23 files.
