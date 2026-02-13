@@ -397,6 +397,10 @@ def login():
         user = User.query.filter_by(email=email).first()
 
         if user and user.check_password(password):
+            if not user.is_confirmed:
+                flash(i18n.t('flash_please_confirm'), 'warning')
+                return render_template('login.html')
+            
             login_user(user)
             return redirect(url_for('index'))
         else:
@@ -410,7 +414,7 @@ def register():
         return redirect(url_for('index'))
 
     if request.method == 'POST':
-        email = request.form.get('email')
+        email = request.form.get('email').lower().strip()
         password = request.form.get('password')
         confirm_password = request.form.get('confirm_password')
 
@@ -430,13 +434,47 @@ def register():
         # Create new user
         new_user = User(email=email)
         new_user.set_password(password)
+        new_user.is_confirmed = False # Explicitly not confirmed
         db.session.add(new_user)
         db.session.commit()
         
-        flash(i18n.t('flash_register_success'))
+        # Send Confirmation Email
+        token = serializer.dumps(email, salt='email-confirm-salt')
+        link = url_for('confirm_account', token=token, _external=True)
+        
+        html_content = f"""
+        <h3>Welcome to Audio To Minutes</h3>
+        <p>Please click the link below to confirm your account and start using the application:</p>
+        <p><a href="{link}">{link}</a></p>
+        <p>If you did not create this account, please ignore this email.</p>
+        """
+        send_email(email, "Confirm Your Account - Audio To Minutes", html_content)
+
+        flash(i18n.t('flash_register_success'), 'info')
         return redirect(url_for('login'))
 
     return render_template('register.html')
+
+@app.route('/confirm-account/<token>')
+def confirm_account(token):
+    try:
+        email = serializer.loads(token, salt='email-confirm-salt', max_age=86400) # 24 hours
+    except Exception:
+        flash(i18n.t('flash_confirmation_invalid'), 'error')
+        return redirect(url_for('login'))
+
+    user = User.query.filter_by(email=email).first()
+    if user:
+        if user.is_confirmed:
+            flash(i18n.t('flash_account_confirmed'), 'info')
+        else:
+            user.is_confirmed = True
+            db.session.commit()
+            flash(i18n.t('flash_account_confirmed'), 'success')
+        return redirect(url_for('login'))
+    else:
+        flash(i18n.t('flash_user_not_found'), 'error')
+        return redirect(url_for('login'))
 
 @app.route('/forgot-password', methods=['GET', 'POST'])
 def forgot_password():

@@ -21,6 +21,7 @@ class User(UserMixin, db.Model):
     password_hash = db.Column(db.String(128))
     hf_token = db.Column(db.String(255), nullable=True)
     ollama_token = db.Column(db.String(255), nullable=True)
+    is_confirmed = db.Column(db.Boolean, default=False)
 
     def set_password(self, password):
         """Encrypt and store the password."""
