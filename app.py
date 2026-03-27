@@ -972,6 +972,52 @@ app.register_blueprint(api_bp)
 
 # %%
 
+# =============================================== CLI COMMANDS ===============================================
+
+# %%
+
+import click
+
+@app.cli.command('reset-password')
+@click.argument('email')
+@click.password_option(prompt='New password', confirmation_prompt='Confirm password')
+def reset_password_cli(email, password):
+    """Reset a user's password directly in the DB (no email required).
+
+    Usage:\n
+        flask reset-password user@infinite.com
+    """
+    user = User.query.filter_by(email=email.lower().strip()).first()
+    if not user:
+        click.echo(f"Error: No user found with email '{email}'", err=True)
+        raise SystemExit(1)
+    user.set_password(password)
+    db.session.commit()
+    click.echo(f"Password successfully reset for {email}")
+
+
+@app.cli.command('confirm-user')
+@click.argument('email')
+def confirm_user_cli(email):
+    """Mark a user account as confirmed (bypasses email confirmation).
+
+    Usage:\n
+        flask confirm-user user@infinite.com
+    """
+    user = User.query.filter_by(email=email.lower().strip()).first()
+    if not user:
+        click.echo(f"Error: No user found with email '{email}'", err=True)
+        raise SystemExit(1)
+    if user.is_confirmed:
+        click.echo(f"Account for {email} is already confirmed.")
+        return
+    user.is_confirmed = True
+    db.session.commit()
+    click.echo(f"Account confirmed for {email}. User can now log in.")
+
+
+# %%
+
 # =============================================== MAIN ===============================================
 
 # %%
