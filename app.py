@@ -996,6 +996,43 @@ def reset_password_cli(email, password):
     click.echo(f"Password successfully reset for {email}")
 
 
+@app.cli.command('test-email')
+@click.argument('to')
+def test_email_cli(to):
+    """Send a test email to verify SMTP configuration.
+
+    Usage:\n
+        flask test-email recipient@example.com
+    """
+    server   = app.config.get('MAIL_SERVER', 'NOT SET')
+    port     = app.config.get('MAIL_PORT', 'NOT SET')
+    username = app.config.get('MAIL_USERNAME', 'NOT SET')
+    sender   = app.config.get('MAIL_DEFAULT_SENDER', 'NOT SET')
+
+    click.echo(f"SMTP Server : {server}:{port}")
+    click.echo(f"From        : {sender} (login: {username})")
+    click.echo(f"To          : {to}")
+    click.echo("Sending...")
+
+    try:
+        from flask_mail import Message as MailMessage
+        msg = MailMessage(
+            subject="[ATM] Test email — SMTP OK",
+            recipients=[to],
+            html=(
+                "<h2>Audio-to-Minutes — SMTP Test</h2>"
+                "<p>If you receive this, the mail configuration is working correctly.</p>"
+                f"<p><small>Server: {server}:{port} | Sender: {sender}</small></p>"
+            ),
+            sender=sender
+        )
+        mail.send(msg)
+        click.echo("Email sent successfully.")
+    except Exception as e:
+        click.echo(f"ERROR sending email: {e}", err=True)
+        raise SystemExit(1)
+
+
 @app.cli.command('confirm-user')
 @click.argument('email')
 def confirm_user_cli(email):
