@@ -159,21 +159,7 @@ swagger = Swagger(app, template={
     'info': {
         'title': 'Audio-to-Minutes API',
         'version': '1.0.0',
-        'description': 'REST API for audio/video transcription with speaker diarization',
-        'contact': {
-            'name': 'Audio-to-Minutes Team',
-            'email': 'support@audio-to-minutes.local'
-        }
-    },
-    'basePath': '/api',
-    'schemes': ['http', 'https'],
-    'securityDefinitions': {
-        'Bearer': {
-            'type': 'apiKey',
-            'name': 'Authorization',
-            'in': 'header',
-            'description': 'JWT Authorization header'
-        }
+        'description': 'REST API for audio/video transcription with speaker diarization'
     }
 })
 
@@ -597,8 +583,6 @@ def validate_token():
     ---
     tags:
       - Authentication
-    security:
-      - Bearer: []
     parameters:
       - in: body
         name: body
@@ -607,24 +591,13 @@ def validate_token():
           properties:
             type:
               type: string
-              enum: ['hf', 'ollama']
-              description: Token type to validate
-              example: 'hf'
+              description: Token type (hf or ollama)
             value:
               type: string
               description: The token value to validate
-              example: 'hf_xxx...'
     responses:
       200:
         description: Token validation result
-        schema:
-          properties:
-            valid:
-              type: boolean
-              example: true
-            message:
-              type: string
-              example: 'Valid token'
       400:
         description: Invalid request format
     """
@@ -653,8 +626,6 @@ def upload_file():
     ---
     tags:
       - Processing
-    security:
-      - Bearer: []
     consumes:
       - multipart/form-data
     parameters:
@@ -662,38 +633,27 @@ def upload_file():
         name: file
         type: file
         required: true
-        description: Audio or video file to process (MP4, WAV, MP3, etc.)
+        description: Audio or video file to process
       - in: formData
         name: hf_token
         type: string
         required: true
-        description: Hugging Face API token (for diarization)
+        description: Hugging Face API token for diarization
       - in: formData
         name: whisper_model
         type: string
-        enum: ['tiny', 'base', 'small', 'medium', 'large']
-        default: 'base'
-        description: Whisper model to use for transcription
+        description: Whisper model (tiny, base, small, medium, large)
       - in: formData
         name: generate_minutes
         type: boolean
-        default: false
         description: Generate AI minutes via Ollama
       - in: formData
         name: ollama_token
         type: string
-        description: Ollama API token (required if generate_minutes=true)
+        description: Ollama API token
     responses:
       200:
         description: Processing started successfully
-        schema:
-          properties:
-            success:
-              type: boolean
-              example: true
-            message:
-              type: string
-              example: 'Processing started'
       400:
         description: Invalid file or configuration
       500:
@@ -893,22 +853,11 @@ def stream_logs():
     ---
     tags:
       - Processing
-    security:
-      - Bearer: []
     produces:
       - text/event-stream
     responses:
       200:
         description: Event stream of processing logs
-        schema:
-          properties:
-            type:
-              type: string
-              enum: ['log', 'complete', 'error', 'keepalive']
-              description: Type of event
-            message:
-              type: string
-              description: Log message content (only for 'log' type)
       401:
         description: Unauthorized - user not logged in
     """
@@ -946,14 +895,12 @@ def download_file(filename):
     ---
     tags:
       - Files
-    security:
-      - Bearer: []
     parameters:
       - in: path
         name: filename
         type: string
         required: true
-        description: Name of the file to download (MP3, WAV, CSV, TXT, etc.)
+        description: Name of the file to download
     produces:
       - application/octet-stream
     responses:
@@ -984,34 +931,9 @@ def get_user_files():
     ---
     tags:
       - Files
-    security:
-      - Bearer: []
     responses:
       200:
         description: List of user files
-        schema:
-          properties:
-            success:
-              type: boolean
-              example: true
-            files:
-              type: array
-              items:
-                properties:
-                  name:
-                    type: string
-                    example: 'user_20260327_120000_meeting.mp4'
-                  size:
-                    type: integer
-                    example: 52428800
-                    description: File size in bytes
-                  created_at:
-                    type: string
-                    format: date-time
-                    example: '2026-03-27T12:00:00'
-                  url:
-                    type: string
-                    example: '/api/download/user_20260327_120000_meeting.mp4'
       401:
         description: Unauthorized - user not logged in
     """
@@ -1049,8 +971,6 @@ def delete_file(filename):
     ---
     tags:
       - Files
-    security:
-      - Bearer: []
     parameters:
       - in: path
         name: filename
@@ -1060,14 +980,6 @@ def delete_file(filename):
     responses:
       200:
         description: File deleted successfully
-        schema:
-          properties:
-            success:
-              type: boolean
-              example: true
-            message:
-              type: string
-              example: 'File user_20260327_120000_meeting.mp4 deleted'
       404:
         description: File not found
       500:
@@ -1095,49 +1007,9 @@ def get_history():
     ---
     tags:
       - Processing
-    security:
-      - Bearer: []
     responses:
       200:
         description: User's job processing history
-        schema:
-          properties:
-            success:
-              type: boolean
-              example: true
-            data:
-              type: array
-              items:
-                properties:
-                  id:
-                    type: integer
-                    example: 1
-                  original_filename:
-                    type: string
-                    example: 'meeting.mp4'
-                  status:
-                    type: string
-                    enum: ['processing', 'completed', 'failed']
-                    example: 'completed'
-                  whisper_model:
-                    type: string
-                    example: 'base'
-                  created_at:
-                    type: string
-                    format: date-time
-                    example: '2026-03-27T12:00:00'
-                  completed_at:
-                    type: string
-                    format: date-time
-                    example: '2026-03-27T12:45:00'
-                  result_files:
-                    type: array
-                    items:
-                      type: string
-                    example: ['meeting.csv', 'meeting.txt', 'meeting.mp3']
-                  error_message:
-                    type: string
-                    example: null
       401:
         description: Unauthorized - user not logged in
     """
@@ -1186,64 +1058,9 @@ def health_check():
       - Health & Monitoring
     responses:
       200:
-        description: Application is healthy
-        schema:
-          properties:
-            status:
-              type: string
-              example: "healthy"
-            timestamp:
-              type: string
-              format: date-time
-              example: "2026-03-27T20:47:00"
-            uptime_seconds:
-              type: number
-              example: 3600
-            uptime_formatted:
-              type: string
-              example: "01:00:00 (HH:MM:SS)"
-            server:
-              type: object
-              properties:
-                python_version:
-                  type: string
-                flask_version:
-                  type: string
-                debug_mode:
-                  type: boolean
-                threaded:
-                  type: boolean
-            database:
-              type: object
-              properties:
-                connected:
-                  type: boolean
-                total_users:
-                  type: integer
-                total_jobs:
-                  type: integer
-                pending_jobs:
-                  type: integer
-                processing_jobs:
-                  type: integer
-            processing:
-              type: object
-              properties:
-                max_concurrent_processes:
-                  type: integer
-                active_jobs:
-                  type: integer
-                queue_size:
-                  type: integer
-            upload_folder:
-              type: object
-              properties:
-                path:
-                  type: string
-                exists:
-                  type: boolean
-                size_mb:
-                  type: number
+        description: Application is healthy with detailed metrics
+      500:
+        description: Application health check failed
     """
     try:
         # Calculate uptime
@@ -1334,32 +1151,6 @@ def app_info():
     responses:
       200:
         description: Application information
-        schema:
-          properties:
-            name:
-              type: string
-            version:
-              type: string
-            description:
-              type: string
-            features:
-              type: array
-              items:
-                type: string
-            supported_audio_formats:
-              type: array
-              items:
-                type: string
-            supported_video_formats:
-              type: array
-              items:
-                type: string
-            whisper_models:
-              type: array
-              items:
-                type: string
-            max_file_size_gb:
-              type: integer
     """
     return jsonify({
         'name': 'Audio-to-Minutes',
