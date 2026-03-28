@@ -116,6 +116,7 @@ from flask_login import LoginManager, login_user, logout_user, login_required, c
 from flask_sqlalchemy import SQLAlchemy
 from flask_mail import Mail, Message
 from itsdangerous import URLSafeTimedSerializer
+from flask_restx import Api, Resource, fields, Namespace
 
 # Import our processor wrapper
 from flask_processor import FlaskAudioProcessor
@@ -185,8 +186,15 @@ def get_user_log_queue(user_id):
 # Boot time for uptime tracking
 boot_time = datetime.now()
 
-# API Blueprint
+# API Blueprint (traditional, for existing endpoints)
 api_bp = Blueprint('api', __name__, url_prefix='/api')
+
+# Initialize Flask-RESTX API with Swagger documentation
+api = Api(app, version='1.0', title='Audio-to-Minutes API',
+    description='REST API for audio/video transcription with speaker diarization',
+    doc='/swagger',  # Swagger UI at /swagger
+    prefix='/api'
+)
 
 # %%
 # ========================================= HELPER FUNCTIONS =========================================
@@ -1129,12 +1137,6 @@ def api_documentation():
         'note': 'All endpoints except /health, /info, and /docs require user login. Use your browser to login first at http://localhost:5000'
     }), 200
 
-# Register the API Blueprint
-
-app.register_blueprint(api_bp)
-
-
-
 # %%
 
 # =============================================== CLI COMMANDS ===============================================
@@ -1217,6 +1219,8 @@ def confirm_user_cli(email):
     db.session.commit()
     click.echo(f"Account confirmed for {email}. User can now log in.")
 
+# Register the API Blueprint (must be after all endpoints are defined)
+app.register_blueprint(api_bp)
 
 # %%
 
