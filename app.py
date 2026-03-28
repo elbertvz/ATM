@@ -186,15 +186,21 @@ def get_user_log_queue(user_id):
 # Boot time for uptime tracking
 boot_time = datetime.now()
 
-# API Blueprint (traditional, for existing endpoints)
-api_bp = Blueprint('api', __name__, url_prefix='/api')
-
 # Initialize Flask-RESTX API with Swagger documentation
 api = Api(app, version='1.0', title='Audio-to-Minutes API',
     description='REST API for audio/video transcription with speaker diarization',
-    doc='/swagger',  # Swagger UI at /swagger
+    doc='/swagger',
     prefix='/api'
 )
+
+# Create API namespaces
+ns_health = api.namespace('', description='Health & Monitoring')
+ns_auth = api.namespace('', description='Authentication')
+ns_processing = api.namespace('', description='Processing')
+ns_files = api.namespace('', description='Files')
+
+# Keep api_bp for backward compatibility with existing decorators
+api_bp = Blueprint('api', __name__, url_prefix='/api')
 
 # %%
 # ========================================= HELPER FUNCTIONS =========================================
@@ -379,6 +385,365 @@ def validate_ollama_token(token):
         return False, "Token too short"
 
     return True, "Valid token"
+
+# %%
+# ============================================ FLASK-RESTX ENDPOINTS =====================================
+# %%
+
+# Health Check Endpoint
+@ns_health.route('/health')
+class HealthCheck(Resource):
+    def get(self):
+        """Health check endpoint - Returns application status and metrics"""
+        try:
+            uptime_delta = datetime.now() - boot_time
+            uptime_seconds = uptime_delta.total_seconds()
+            hours = int(uptime_seconds // 3600)
+            minutes = int((uptime_seconds % 3600) // 60)
+            seconds = int(uptime_seconds % 60)
+            uptime_formatted = f"{hours:02d}:{minutes:02d}:{seconds:02d}"
+
+            try:
+                with app.app_context():
+                    total_users = User.query.count()
+                    total_jobs = Job.query.count()
+                    pending_jobs = Job.query.filter_by(status='processing').count()
+                    processing_jobs = Job.query.filter_by(status='processing').count()
+                db_connected = True
+            except:
+                db_connected = False
+                total_users = total_jobs = pending_jobs = processing_jobs = 0
+
+            upload_path = app.config['UPLOAD_FOLDER']
+            total_size = 0
+            if os.path.exists(upload_path):
+                for dirpath, dirnames, filenames in os.walk(upload_path):
+                    for filename in filenames:
+                        filepath = os.path.join(dirpath, filename)
+                        try:
+                            total_size += os.path.getsize(filepath)
+                        except:
+                            pass
+
+            size_mb = round(total_size / (1024 * 1024), 2)
+            active_jobs = MAX_CONCURRENT_PROCESSES - processing_semaphore._value
+            queue_count = sum(q.qsize() for q in user_log_queues.values())
+
+            return {
+                'status': 'healthy',
+                'timestamp': datetime.now().isoformat(),
+                'uptime_seconds': round(uptime_seconds, 2),
+                'uptime_formatted': uptime_formatted,
+                'server': {
+                    'python_version': f"{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}",
+                    'flask_version': __import__('flask').__version__,
+                    'debug_mode': app.debug,
+                    'threaded': True
+                },
+                'database': {
+                    'connected': db_connected,
+                    'total_users': total_users,
+                    'total_jobs': total_jobs,
+                    'pending_jobs': pending_jobs,
+                    'processing_jobs': processing_jobs
+                },
+                'processing': {
+                    'max_concurrent_processes': MAX_CONCURRENT_PROCESSES,
+                    'active_jobs': active_jobs,
+                    'queue_size': queue_count
+                },
+                'upload_folder': {
+                    'path': os.path.abspath(upload_path),
+                    'exists': os.path.exists(upload_path),
+                    'size_mb': size_mb
+                }
+            }, 200
+        except Exception as e:
+            return {'status': 'unhealthy', 'error': str(e), 'timestamp': datetime.now().isoformat()}, 500
+
+# App Info Endpoint
+@ns_health.route('/info')
+class AppInfo(Resource):
+    def get(self):
+        """Get application information and capabilities"""
+        return {
+            'name': 'Audio-to-Minutes',
+            'version': '1.0.0',
+            'description': 'Convert audio/video files into speaker-labeled transcriptions with optional AI-generated meeting minutes',
+            'features': [
+                'Audio extraction from video',
+                'Speaker diarization',
+                'Speech-to-text transcription',
+                'AI-generated meeting minutes (via Ollama)',
+                'Multi-user support with isolation',
+                'Real-time log streaming',
+                'File download and history'
+            ],
+            'supported_audio_formats': ['wav', 'mp3', 'ogg', 'flac', 'm4a'],
+            'supported_video_formats': ['mp4', 'avi', 'mov', 'mkv', 'flv', 'wmv', 'webm'],
+            'whisper_models': ['tiny', 'base', 'small', 'medium', 'large'],
+            'max_file_size_gb': 5
+        }, 200
+
+# Validate Token Endpoint
+@ns_auth.route('/validate-token')
+class ValidateToken(Resource):
+    @login_required
+    def post(self):
+        """Validate Hugging Face or Ollama API token"""
+        data = request.get_json()
+        token_type = data.get('type')
+        token_value = data.get('value', '')
+
+        if token_type == 'hf':
+            is_valid, message = validate_hf_token(token_value)
+        elif token_type == 'ollama':
+            is_valid, message = validate_ollama_token(token_value)
+        else:
+            is_valid, message = False, "Invalid token type"
+
+        return {'valid': is_valid, 'message': message}, 200
+
+# Upload File Endpoint
+@ns_processing.route('/upload')
+class UploadFile(Resource):
+    @login_required
+    def post(self):
+        """Upload audio/video file for processing"""
+        if 'file' not in request.files:
+            return {'success': False, 'error': i18n.t('err_no_file')}, 400
+
+        file = request.files['file']
+
+        if file.filename == '':
+            return {'success': False, 'error': i18n.t('err_no_file_selected')}, 400
+
+        if not allowed_file(file.filename):
+            return {'success': False, 'error': i18n.t('err_invalid_format')}, 400
+
+        hf_token = request.form.get('hf_token', '').strip()
+        ollama_token = request.form.get('ollama_token', '').strip()
+        whisper_model = request.form.get('whisper_model', 'base')
+        generate_minutes = request.form.get('generate_minutes') == 'true'
+        ollama_model = request.form.get('ollama_model', 'qwen3-vl:235b')
+
+        is_valid, msg = validate_hf_token(hf_token)
+        if not is_valid:
+            return {'success': False, 'error': i18n.t('err_invalid_hf_token', msg)}, 400
+
+        try:
+            current_user.hf_token = hf_token
+            if ollama_token:
+                current_user.ollama_token = ollama_token
+            db.session.commit()
+        except Exception as e:
+            print(f"Warning: Could not save tokens to DB: {e}")
+
+        username = current_user.email.split('@')[0]
+        user_folder = os.path.join(app.config['UPLOAD_FOLDER'], username)
+        os.makedirs(user_folder, exist_ok=True)
+
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        original_filename = file.filename
+        safe_filename = f"{username}_{timestamp}_{original_filename}"
+        filepath = os.path.join(user_folder, safe_filename)
+
+        try:
+            file.save(filepath)
+        except Exception as e:
+            return {'success': False, 'error': i18n.t('err_file_save_error', str(e))}, 500
+
+        user_queue = get_user_log_queue(current_user.id)
+        while not user_queue.empty():
+            try:
+                user_queue.get_nowait()
+            except queue.Empty:
+                break
+
+        user_email = current_user.email
+        user_locale = i18n.get_locale()
+        user_id = current_user.id
+
+        def process_in_background(user_email, user_locale, user_id, filepath, original_filename, username):
+            with processing_semaphore:
+                with app.app_context():
+                    job = Job(user_id=user_id, original_filename=original_filename, status='processing', whisper_model=whisper_model)
+                    db.session.add(job)
+                    db.session.commit()
+                    job_id = job.id
+
+                user_queue = get_user_log_queue(user_id)
+
+                try:
+                    start_time_total = time.time()
+                    processor = FlaskAudioProcessor(hf_token=hf_token, whisper_model=whisper_model, log_callback=lambda msg: user_queue.put(msg), locale=user_locale)
+                    user_queue.put(f"[{datetime.now().strftime('%H:%M:%S')}] {i18n.t_raw('log_starting_process', user_locale)}")
+                    user_queue.put(f"[{datetime.now().strftime('%H:%M:%S')}] User: {user_email}")
+                    user_queue.put(f"[{datetime.now().strftime('%H:%M:%S')}] File: {original_filename}")
+
+                    file_ext = os.path.splitext(filepath)[1].lower()
+
+                    if file_ext in ['.mp4', '.avi', '.mov', '.mkv', '.flv', '.wmv', '.webm']:
+                        result = processor.process_video(filepath)
+                    else:
+                        result = processor.process_audio(filepath)
+
+                    if generate_minutes and ollama_token:
+                        try:
+                            user_queue.put(f"[{datetime.now().strftime('%H:%M:%S')}] {i18n.t_raw('log_generating_minutes', user_locale)}")
+                            from core_logic import generate_minutes_with_ollama
+                            def minutes_log_callback(msg):
+                                if not msg.startswith('['): msg = f"[{datetime.now().strftime('%H:%M:%S')}] {msg}"
+                                user_queue.put(msg)
+
+                            minuta_file = generate_minutes_with_ollama(transcript_file=result['txt_file'], ollama_token=ollama_token, model=ollama_model, log_callback=minutes_log_callback)
+                            result['minuta_file'] = minuta_file
+                        except Exception as e:
+                            user_queue.put(f"[{datetime.now().strftime('%H:%M:%S')}] {i18n.t_raw('log_minutes_error', user_locale, str(e))}")
+
+                    duration = time.time() - start_time_total
+                    user_queue.put("__PROCESSING_COMPLETE__")
+
+                    with app.app_context():
+                        job = db.session.get(Job, job_id)
+                        if job:
+                            job.status = 'completed'
+                            job.completed_at = datetime.utcnow()
+                            result_filenames = [os.path.basename(v) for k, v in result.items() if k.endswith('_file') and isinstance(v, str)]
+                            job.result_files = json.dumps(result_filenames)
+                            db.session.commit()
+
+                    subject = f"Process Complete: {original_filename}"
+                    html_body = f"<h3>Transcription Finished!</h3><p>Hello,</p><p>The processing of your file <strong>{original_filename}</strong> has completed successfully.</p><p>You can now download your files from the application. Remember they will be automatically deleted in 6 hours.</p><p>Thank you for using Audio-to-Minutes.</p>"
+                    send_email(user_email, subject, html_body)
+
+                except Exception as e:
+                    user_queue.put(f"[{datetime.now().strftime('%H:%M:%S')}] ERROR: {str(e)}")
+                    user_queue.put("__PROCESSING_ERROR__")
+                    with app.app_context():
+                        job = db.session.get(Job, job_id)
+                        if job:
+                            job.status = 'failed'
+                            job.completed_at = datetime.utcnow()
+                            job.error_message = str(e)
+                            db.session.commit()
+
+                    send_email(user_email, f"Process Failed: {original_filename}", f"<p>Error: {str(e)}</p>")
+
+        thread = threading.Thread(target=process_in_background, args=(user_email, user_locale, user_id, filepath, original_filename, username), daemon=True)
+        thread.start()
+
+        return {'success': True, 'message': 'Processing started'}, 200
+
+# Stream Logs Endpoint
+@ns_processing.route('/logs')
+class StreamLogs(Resource):
+    @login_required
+    def get(self):
+        """Stream processing logs via Server-Sent Events"""
+        user_queue = get_user_log_queue(current_user.id)
+
+        def generate():
+            while True:
+                try:
+                    msg = user_queue.get(timeout=30)
+                    if msg == "__PROCESSING_COMPLETE__":
+                        yield f"data: {json.dumps({'type': 'complete'})}\n\n"
+                        break
+                    elif msg == "__PROCESSING_ERROR__":
+                        yield f"data: {json.dumps({'type': 'error'})}\n\n"
+                        break
+                    else:
+                        yield f"data: {json.dumps({'type': 'log', 'message': msg})}\n\n"
+                except queue.Empty:
+                    yield f"data: {json.dumps({'type': 'keepalive'})}\n\n"
+
+        return Response(generate(), mimetype='text/event-stream')
+
+# Download File Endpoint
+@ns_files.route('/download/<filename>')
+class DownloadFile(Resource):
+    @login_required
+    def get(self, filename):
+        """Download processed result file"""
+        try:
+            username = current_user.email.split('@')[0]
+            filepath = os.path.join(app.config['UPLOAD_FOLDER'], username, filename)
+
+            if not os.path.exists(filepath):
+                return {'error': i18n.t('err_file_not_found')}, 404
+
+            return send_file(filepath, as_attachment=True)
+        except Exception as e:
+            return {'error': str(e)}, 500
+
+# List Files Endpoint
+@ns_files.route('/files')
+class ListFiles(Resource):
+    @login_required
+    def get(self):
+        """List all files for current user"""
+        username = current_user.email.split('@')[0]
+        user_folder = os.path.join(app.config['UPLOAD_FOLDER'], username)
+
+        if not os.path.exists(user_folder):
+            return {'success': True, 'files': []}, 200
+
+        files = []
+        for filename in os.listdir(user_folder):
+            file_path = os.path.join(user_folder, filename)
+            if os.path.isfile(file_path):
+                stats = os.stat(file_path)
+                files.append({
+                    'name': filename,
+                    'size': stats.st_size,
+                    'created_at': datetime.fromtimestamp(stats.st_mtime).isoformat(),
+                    'url': url_for('api.download_file', filename=filename)
+                })
+
+        files.sort(key=lambda x: x['created_at'], reverse=True)
+        return {'success': True, 'files': files}, 200
+
+# Delete File Endpoint
+@ns_files.route('/files/<filename>')
+class DeleteFile(Resource):
+    @login_required
+    def delete(self, filename):
+        """Delete a specific file"""
+        username = current_user.email.split('@')[0]
+        filepath = os.path.join(app.config['UPLOAD_FOLDER'], username, filename)
+
+        if not os.path.exists(filepath):
+            return {'success': False, 'error': {'code': 'ERR_FILE_NOT_FOUND', 'message': i18n.t('err_file_not_found')}}, 404
+
+        try:
+            os.remove(filepath)
+            return {'success': True, 'message': f'File {filename} deleted'}, 200
+        except Exception as e:
+            return {'success': False, 'error': {'code': 'ERR_DELETE', 'message': str(e)}}, 500
+
+# Get History Endpoint
+@ns_processing.route('/history')
+class GetHistory(Resource):
+    @login_required
+    def get(self):
+        """Get processing history for current user"""
+        jobs = Job.query.filter_by(user_id=current_user.id).order_by(Job.created_at.desc()).all()
+
+        history = []
+        for job in jobs:
+            history.append({
+                'id': job.id,
+                'original_filename': job.original_filename,
+                'status': job.status,
+                'whisper_model': job.whisper_model,
+                'created_at': job.created_at.isoformat() if job.created_at else None,
+                'completed_at': job.completed_at.isoformat() if job.completed_at else None,
+                'result_files': json.loads(job.result_files) if job.result_files else [],
+                'error_message': job.error_message
+            })
+
+        return {'success': True, 'data': history}, 200
 
 # %%
 # ============================================== ROUTES ==============================================
@@ -571,573 +936,6 @@ def index():
     return render_template('index.html',
                          hf_token=hf_token,
                          ollama_token=ollama_token)
-
-# %%
-@api_bp.route('/validate-token', methods=['POST'])
-@login_required
-def validate_token():
-    """Validate a submitted API token via HTTP POST request."""
-    data = request.get_json()
-    token_type = data.get('type')
-    token_value = data.get('value', '')
-
-    if token_type == 'hf':
-        is_valid, message = validate_hf_token(token_value)
-    elif token_type == 'ollama':
-        is_valid, message = validate_ollama_token(token_value)
-    else:
-        is_valid, message = False, "Invalid token type"
-
-    return jsonify({
-        'valid': is_valid,
-        'message': message
-    })
-
-# %%
-@api_bp.route('/upload', methods=['POST'])
-@login_required
-def upload_file():
-    """Handle media file upload and start processing pipeline asynchronously."""
-    # Validate file
-    if 'file' not in request.files:
-        return jsonify({
-            'success': False,
-            'error': i18n.t('err_no_file')
-        }), 400
-
-    file = request.files['file']
-
-    if file.filename == '':
-        return jsonify({
-            'success': False,
-            'error': i18n.t('err_no_file_selected')
-        }), 400
-
-    if not allowed_file(file.filename):
-        return jsonify({
-            'success': False,
-            'error': i18n.t('err_invalid_format')
-        }), 400
-
-    # Get configuration from form
-    hf_token = request.form.get('hf_token', '').strip()
-    ollama_token = request.form.get('ollama_token', '').strip()
-    whisper_model = request.form.get('whisper_model', 'base')
-    generate_minutes = request.form.get('generate_minutes') == 'true'
-    ollama_model = request.form.get('ollama_model', 'qwen3-vl:235b')
-
-    # Validate HF token (required)
-    is_valid, msg = validate_hf_token(hf_token)
-    if not is_valid:
-        return jsonify({
-            'success': False,
-            'error': i18n.t('err_invalid_hf_token', msg)
-        }), 400
-
-    # Save tokens to DATABASE for the current user
-    try:
-        current_user.hf_token = hf_token
-        if ollama_token:
-            current_user.ollama_token = ollama_token
-        db.session.commit()
-    except Exception as e:
-        print(f"Warning: Could not save tokens to DB: {e}")
-
-    # --- User Isolation Logic ---
-    username = current_user.email.split('@')[0]
-    user_folder = os.path.join(app.config['UPLOAD_FOLDER'], username)
-    os.makedirs(user_folder, exist_ok=True)
-
-    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-    original_filename = file.filename
-    # New naming convention: username_timestamp_original
-    safe_filename = f"{username}_{timestamp}_{original_filename}"
-    filepath = os.path.join(user_folder, safe_filename)
-
-    try:
-        file.save(filepath)
-    except Exception as e:
-        return jsonify({
-            'success': False,
-            'error': i18n.t('err_file_save_error', str(e))
-        }), 500
-
-    # Clear user log queue
-    user_queue = get_user_log_queue(current_user.id)
-    while not user_queue.empty():
-        try:
-            user_queue.get_nowait()
-        except queue.Empty:
-            break
-
-    # Start processing in background thread
-    user_email = current_user.email
-    user_locale = i18n.get_locale()
-    user_id = current_user.id
-
-    def process_in_background(user_email, user_locale, user_id, filepath, original_filename, username):
-        # Use semaphore to limit concurrent processes
-        with processing_semaphore:
-            # Create Job record
-            with app.app_context():
-                job = Job(
-                    user_id=user_id,
-                    original_filename=original_filename,
-                    status='processing',
-                    whisper_model=whisper_model
-                )
-                db.session.add(job)
-                db.session.commit()
-                job_id = job.id
-
-            user_queue = get_user_log_queue(user_id)
-
-            try:
-                start_time_total = time.time()
-                # Create processor instance
-                processor = FlaskAudioProcessor(
-                    hf_token=hf_token,
-                    whisper_model=whisper_model,
-                    log_callback=lambda msg: user_queue.put(msg),
-                    locale=user_locale
-                )
-
-                # Log start
-                user_queue.put(f"[{datetime.now().strftime('%H:%M:%S')}] {i18n.t_raw('log_starting_process', user_locale)}")
-                user_queue.put(f"[{datetime.now().strftime('%H:%M:%S')}] User: {user_email}")
-                user_queue.put(f"[{datetime.now().strftime('%H:%M:%S')}] File: {original_filename}")
-
-                # Determine file type
-                file_ext = os.path.splitext(filepath)[1].lower()
-
-                if file_ext in ['.mp4', '.avi', '.mov', '.mkv', '.flv', '.wmv', '.webm']:
-                    result = processor.process_video(filepath)
-                else:
-                    result = processor.process_audio(filepath)
-
-                # Generate minutes
-                if generate_minutes and ollama_token:
-                    try:
-                        user_queue.put(f"[{datetime.now().strftime('%H:%M:%S')}] {i18n.t_raw('log_generating_minutes', user_locale)}")
-                        from core_logic import generate_minutes_with_ollama
-                        def minutes_log_callback(msg):
-                            if not msg.startswith('['): msg = f"[{datetime.now().strftime('%H:%M:%S')}] {msg}"
-                            user_queue.put(msg)
-
-                        minuta_file = generate_minutes_with_ollama(
-                            transcript_file=result['txt_file'],
-                            ollama_token=ollama_token,
-                            model=ollama_model,
-                            log_callback=minutes_log_callback
-                        )
-                        result['minuta_file'] = minuta_file
-                    except Exception as e:
-                        user_queue.put(f"[{datetime.now().strftime('%H:%M:%S')}] {i18n.t_raw('log_minutes_error', user_locale, str(e))}")
-
-                # Completion
-                duration = time.time() - start_time_total
-                user_queue.put("__PROCESSING_COMPLETE__")
-
-                # Update Job
-                with app.app_context():
-                    job = db.session.get(Job, job_id)
-                    if job:
-                        job.status = 'completed'
-                        job.completed_at = datetime.utcnow()
-                        result_filenames = [os.path.basename(v) for k, v in result.items() if k.endswith('_file') and isinstance(v, str)]
-                        job.result_files = json.dumps(result_filenames)
-                        db.session.commit()
-
-                # Send Notification Email
-                subject = f"Process Complete: {original_filename}"
-                html_body = f"""
-                <h3>Transcription Finished!</h3>
-                <p>Hello,</p>
-                <p>The processing of your file <strong>{original_filename}</strong> has completed successfully.</p>
-                <p>You can now download your files from the application. Remember they will be automatically deleted in 6 hours.</p>
-                <p>Thank you for using Audio-to-Minutes.</p>
-                """
-                send_email(user_email, subject, html_body)
-
-            except Exception as e:
-                user_queue.put(f"[{datetime.now().strftime('%H:%M:%S')}] ERROR: {str(e)}")
-                user_queue.put("__PROCESSING_ERROR__")
-                with app.app_context():
-                    job = db.session.get(Job, job_id)
-                    if job:
-                        job.status = 'failed'
-                        job.completed_at = datetime.utcnow()
-                        job.error_message = str(e)
-                        db.session.commit()
-                
-                # Send Error Email
-                send_email(user_email, f"Process Failed: {original_filename}", f"<p>Error: {str(e)}</p>")
-
-    # Start background thread
-    thread = threading.Thread(
-        target=process_in_background, 
-        args=(user_email, user_locale, user_id, filepath, original_filename, username), 
-        daemon=True
-    )
-    thread.start()
-
-    return jsonify({'success': True, 'message': 'Processing started'})
-
-# %%
-@api_bp.route('/logs')
-@login_required
-def stream_logs():
-    """Stream processing logs to the client using Server-Sent Events (SSE)."""
-    user_queue = get_user_log_queue(current_user.id)
-
-    def generate():
-        while True:
-            try:
-                # Wait for log message (with timeout)
-                msg = user_queue.get(timeout=30)
-
-                # Check for completion signals
-                if msg == "__PROCESSING_COMPLETE__":
-                    yield f"data: {json.dumps({'type': 'complete'})}\n\n"
-                    break
-                elif msg == "__PROCESSING_ERROR__":
-                    yield f"data: {json.dumps({'type': 'error'})}\n\n"
-                    break
-                else:
-                    # Send log message
-                    yield f"data: {json.dumps({'type': 'log', 'message': msg})}\n\n"
-
-            except queue.Empty:
-                # Send keepalive
-                yield f"data: {json.dumps({'type': 'keepalive'})}\n\n"
-
-    return Response(generate(), mimetype='text/event-stream')
-
-# %%
-@api_bp.route('/download/<filename>')
-@login_required
-def download_file(filename):
-    """Send a processed result file to the client for download."""
-    try:
-        username = current_user.email.split('@')[0]
-        # Security: only allow files in user's specific uploads folder
-        filepath = os.path.join(app.config['UPLOAD_FOLDER'], username, filename)
-
-        if not os.path.exists(filepath):
-            return jsonify({'error': i18n.t('err_file_not_found')}), 404
-
-        return send_file(filepath, as_attachment=True)
-    except Exception as e:
-        return jsonify({'error': str(e)}), 500
-
-@api_bp.route('/files', methods=['GET'])
-@login_required
-def get_user_files():
-    """List all files belonging to the current user."""
-    username = current_user.email.split('@')[0]
-    user_folder = os.path.join(app.config['UPLOAD_FOLDER'], username)
-    
-    if not os.path.exists(user_folder):
-        return jsonify({'success': True, 'files': []})
-    
-    files = []
-    for filename in os.listdir(user_folder):
-        file_path = os.path.join(user_folder, filename)
-        if os.path.isfile(file_path):
-            stats = os.stat(file_path)
-            files.append({
-                'name': filename,
-                'size': stats.st_size,
-                'created_at': datetime.fromtimestamp(stats.st_mtime).isoformat(),
-                'url': url_for('api.download_file', filename=filename)
-            })
-    
-    # Sort by creation time desc
-    files.sort(key=lambda x: x['created_at'], reverse=True)
-    
-    return jsonify({
-        'success': True,
-        'files': files
-    })
-
-@api_bp.route('/files/<filename>', methods=['DELETE'])
-@login_required
-def delete_file(filename):
-    """Delete a specific result file from the user's uploads folder."""
-    username = current_user.email.split('@')[0]
-    filepath = os.path.join(app.config['UPLOAD_FOLDER'], username, filename)
-
-    if not os.path.exists(filepath):
-        return jsonify({'success': False, 'error': {'code': 'ERR_FILE_NOT_FOUND', 'message': i18n.t('err_file_not_found')}}), 404
-
-    try:
-        os.remove(filepath)
-        return jsonify({'success': True, 'message': f'File {filename} deleted'})
-    except Exception as e:
-        return jsonify({'success': False, 'error': {'code': 'ERR_DELETE', 'message': str(e)}}), 500
-
-@api_bp.route('/history')
-
-@login_required
-
-def get_history():
-    """Return the processing history for the current user."""
-
-    jobs = Job.query.filter_by(user_id=current_user.id).order_by(Job.created_at.desc()).all()
-
-    history = []
-
-    for job in jobs:
-
-        history.append({
-
-            'id': job.id,
-
-            'original_filename': job.original_filename,
-
-            'status': job.status,
-
-            'whisper_model': job.whisper_model,
-
-            'created_at': job.created_at.isoformat() if job.created_at else None,
-
-            'completed_at': job.completed_at.isoformat() if job.completed_at else None,
-
-            'result_files': json.loads(job.result_files) if job.result_files else [],
-
-            'error_message': job.error_message
-
-        })
-
-    return jsonify({
-
-        'success': True,
-
-        'data': history
-
-    })
-
-# %%
-@api_bp.route('/health', methods=['GET'])
-def health_check():
-    """Health check endpoint - Returns application status and metrics."""
-    try:
-        # Calculate uptime
-        uptime_delta = datetime.now() - boot_time
-        uptime_seconds = uptime_delta.total_seconds()
-        hours = int(uptime_seconds // 3600)
-        minutes = int((uptime_seconds % 3600) // 60)
-        seconds = int(uptime_seconds % 60)
-        uptime_formatted = f"{hours:02d}:{minutes:02d}:{seconds:02d}"
-
-        # Get database stats
-        try:
-            with app.app_context():
-                total_users = User.query.count()
-                total_jobs = Job.query.count()
-                pending_jobs = Job.query.filter_by(status='processing').count()
-                processing_jobs = Job.query.filter_by(status='processing').count()
-            db_connected = True
-        except Exception as e:
-            db_connected = False
-            total_users = total_jobs = pending_jobs = processing_jobs = 0
-
-        # Calculate upload folder size
-        upload_path = app.config['UPLOAD_FOLDER']
-        total_size = 0
-        if os.path.exists(upload_path):
-            for dirpath, dirnames, filenames in os.walk(upload_path):
-                for filename in filenames:
-                    filepath = os.path.join(dirpath, filename)
-                    try:
-                        total_size += os.path.getsize(filepath)
-                    except:
-                        pass
-
-        size_mb = round(total_size / (1024 * 1024), 2)
-
-        # Get active jobs from semaphore
-        active_jobs = MAX_CONCURRENT_PROCESSES - processing_semaphore._value
-
-        # Get queue size
-        queue_count = sum(q.qsize() for q in user_log_queues.values())
-
-        return jsonify({
-            'status': 'healthy',
-            'timestamp': datetime.now().isoformat(),
-            'uptime_seconds': round(uptime_seconds, 2),
-            'uptime_formatted': uptime_formatted,
-            'server': {
-                'python_version': f"{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}",
-                'flask_version': __import__('flask').__version__,
-                'debug_mode': app.debug,
-                'threaded': True
-            },
-            'database': {
-                'connected': db_connected,
-                'total_users': total_users,
-                'total_jobs': total_jobs,
-                'pending_jobs': pending_jobs,
-                'processing_jobs': processing_jobs
-            },
-            'processing': {
-                'max_concurrent_processes': MAX_CONCURRENT_PROCESSES,
-                'active_jobs': active_jobs,
-                'queue_size': queue_count
-            },
-            'upload_folder': {
-                'path': os.path.abspath(upload_path),
-                'exists': os.path.exists(upload_path),
-                'size_mb': size_mb
-            }
-        }), 200
-
-    except Exception as e:
-        return jsonify({
-            'status': 'unhealthy',
-            'error': str(e),
-            'timestamp': datetime.now().isoformat()
-        }), 500
-
-# %%
-@api_bp.route('/info', methods=['GET'])
-def app_info():
-    """Get application information and capabilities."""
-    return jsonify({
-        'name': 'Audio-to-Minutes',
-        'version': '1.0.0',
-        'description': 'Convert audio/video files into speaker-labeled transcriptions with optional AI-generated meeting minutes',
-        'features': [
-            'Audio extraction from video',
-            'Speaker diarization',
-            'Speech-to-text transcription',
-            'AI-generated meeting minutes (via Ollama)',
-            'Multi-user support with isolation',
-            'Real-time log streaming',
-            'File download and history'
-        ],
-        'supported_audio_formats': ['wav', 'mp3', 'ogg', 'flac', 'm4a'],
-        'supported_video_formats': ['mp4', 'avi', 'mov', 'mkv', 'flv', 'wmv', 'webm'],
-        'whisper_models': ['tiny', 'base', 'small', 'medium', 'large'],
-        'max_file_size_gb': 5
-    }), 200
-
-# %%
-@api_bp.route('/docs', methods=['GET'])
-def api_documentation():
-    """Get complete API documentation with all available endpoints."""
-    return jsonify({
-        'title': 'Audio-to-Minutes API Documentation',
-        'base_url': 'http://localhost:5000/api',
-        'endpoints': [
-            {
-                'name': 'Health Check',
-                'url': '/api/health',
-                'method': 'GET',
-                'description': 'Check application status and get detailed metrics',
-                'authentication': 'Not required',
-                'parameters': [],
-                'example_response': {
-                    'status': 'healthy',
-                    'uptime_seconds': 3600,
-                    'database': {'connected': True, 'total_users': 5},
-                    'processing': {'active_jobs': 1, 'queue_size': 0}
-                }
-            },
-            {
-                'name': 'Application Info',
-                'url': '/api/info',
-                'method': 'GET',
-                'description': 'Get application information and capabilities',
-                'authentication': 'Not required',
-                'parameters': [],
-                'example_response': {
-                    'name': 'Audio-to-Minutes',
-                    'version': '1.0.0',
-                    'supported_audio_formats': ['wav', 'mp3', 'ogg']
-                }
-            },
-            {
-                'name': 'Validate Token',
-                'url': '/api/validate-token',
-                'method': 'POST',
-                'description': 'Validate Hugging Face or Ollama API token',
-                'authentication': 'Required (Login)',
-                'parameters': [
-                    {'name': 'type', 'type': 'string', 'required': True, 'description': 'hf or ollama'},
-                    {'name': 'value', 'type': 'string', 'required': True, 'description': 'The token to validate'}
-                ],
-                'example_curl': 'curl -X POST http://localhost:5000/api/validate-token -H "Content-Type: application/json" -d "{\"type\": \"hf\", \"value\": \"hf_xxx\"}"'
-            },
-            {
-                'name': 'Upload File',
-                'url': '/api/upload',
-                'method': 'POST',
-                'description': 'Upload audio/video file for processing',
-                'authentication': 'Required (Login)',
-                'parameters': [
-                    {'name': 'file', 'type': 'file', 'required': True, 'description': 'MP4, WAV, MP3, etc.'},
-                    {'name': 'hf_token', 'type': 'string', 'required': True, 'description': 'Hugging Face token'},
-                    {'name': 'whisper_model', 'type': 'string', 'required': False, 'description': 'tiny, base, small, medium, large'},
-                    {'name': 'generate_minutes', 'type': 'boolean', 'required': False, 'description': 'Generate AI minutes'},
-                    {'name': 'ollama_token', 'type': 'string', 'required': False, 'description': 'Ollama token if generating minutes'}
-                ],
-                'example_curl': 'curl -X POST http://localhost:5000/api/upload -F "file=@meeting.mp4" -F "hf_token=hf_xxx"'
-            },
-            {
-                'name': 'Stream Logs',
-                'url': '/api/logs',
-                'method': 'GET',
-                'description': 'Stream processing logs via Server-Sent Events (SSE)',
-                'authentication': 'Required (Login)',
-                'parameters': [],
-                'example_curl': 'curl -N http://localhost:5000/api/logs'
-            },
-            {
-                'name': 'Download File',
-                'url': '/api/download/<filename>',
-                'method': 'GET',
-                'description': 'Download processed result file',
-                'authentication': 'Required (Login)',
-                'parameters': [
-                    {'name': 'filename', 'type': 'string', 'required': True, 'description': 'Name of file to download'}
-                ],
-                'example_curl': 'curl -O http://localhost:5000/api/download/meeting.txt'
-            },
-            {
-                'name': 'List Files',
-                'url': '/api/files',
-                'method': 'GET',
-                'description': 'List all files for current user',
-                'authentication': 'Required (Login)',
-                'parameters': [],
-                'example_curl': 'curl http://localhost:5000/api/files'
-            },
-            {
-                'name': 'Delete File',
-                'url': '/api/files/<filename>',
-                'method': 'DELETE',
-                'description': 'Delete a specific file',
-                'authentication': 'Required (Login)',
-                'parameters': [
-                    {'name': 'filename', 'type': 'string', 'required': True, 'description': 'Name of file to delete'}
-                ],
-                'example_curl': 'curl -X DELETE http://localhost:5000/api/files/meeting.txt'
-            },
-            {
-                'name': 'Get History',
-                'url': '/api/history',
-                'method': 'GET',
-                'description': 'Get processing history for current user',
-                'authentication': 'Required (Login)',
-                'parameters': [],
-                'example_curl': 'curl http://localhost:5000/api/history'
-            }
-        ],
-        'note': 'All endpoints except /health, /info, and /docs require user login. Use your browser to login first at http://localhost:5000'
-    }), 200
-
-# %%
 
 # =============================================== CLI COMMANDS ===============================================
 
