@@ -781,8 +781,8 @@ def upload_file():
                 send_email(user_email, subject, html_body)
 
             except Exception as e:
-                log_queue.put(f"[{datetime.now().strftime('%H:%M:%S')}] ERROR: {str(e)}")
-                log_queue.put("__PROCESSING_ERROR__")
+                user_queue.put(f"[{datetime.now().strftime('%H:%M:%S')}] ERROR: {str(e)}")
+                user_queue.put("__PROCESSING_ERROR__")
                 with app.app_context():
                     job = db.session.get(Job, job_id)
                     if job:
@@ -803,15 +803,6 @@ def upload_file():
     thread.start()
 
     return jsonify({'success': True, 'message': 'Processing started'})
-
-    # Start background thread
-    thread = threading.Thread(target=process_in_background, args=(user_email, user_locale, user_id), daemon=True)
-    thread.start()
-
-    return jsonify({
-        'success': True,
-        'message': 'Processing started'
-    })
 
 # %%
 @api_bp.route('/logs')
