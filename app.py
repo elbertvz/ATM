@@ -890,7 +890,27 @@ def upload_file():
 def stream_logs():
     """
     Stream processing logs to the client using Server-Sent Events (SSE).
-    Uses per-user log queues.
+    ---
+    tags:
+      - Processing
+    security:
+      - Bearer: []
+    produces:
+      - text/event-stream
+    responses:
+      200:
+        description: Event stream of processing logs
+        schema:
+          properties:
+            type:
+              type: string
+              enum: ['log', 'complete', 'error', 'keepalive']
+              description: Type of event
+            message:
+              type: string
+              description: Log message content (only for 'log' type)
+      401:
+        description: Unauthorized - user not logged in
     """
     user_queue = get_user_log_queue(current_user.id)
 
@@ -923,7 +943,26 @@ def stream_logs():
 def download_file(filename):
     """
     Send a processed result file to the client for download.
-    Checks user folder for security.
+    ---
+    tags:
+      - Files
+    security:
+      - Bearer: []
+    parameters:
+      - in: path
+        name: filename
+        type: string
+        required: true
+        description: Name of the file to download (MP3, WAV, CSV, TXT, etc.)
+    produces:
+      - application/octet-stream
+    responses:
+      200:
+        description: File download
+      404:
+        description: File not found
+      500:
+        description: Server error
     """
     try:
         username = current_user.email.split('@')[0]
@@ -942,6 +981,39 @@ def download_file(filename):
 def get_user_files():
     """
     List all files belonging to the current user.
+    ---
+    tags:
+      - Files
+    security:
+      - Bearer: []
+    responses:
+      200:
+        description: List of user files
+        schema:
+          properties:
+            success:
+              type: boolean
+              example: true
+            files:
+              type: array
+              items:
+                properties:
+                  name:
+                    type: string
+                    example: 'user_20260327_120000_meeting.mp4'
+                  size:
+                    type: integer
+                    example: 52428800
+                    description: File size in bytes
+                  created_at:
+                    type: string
+                    format: date-time
+                    example: '2026-03-27T12:00:00'
+                  url:
+                    type: string
+                    example: '/api/download/user_20260327_120000_meeting.mp4'
+      401:
+        description: Unauthorized - user not logged in
     """
     username = current_user.email.split('@')[0]
     user_folder = os.path.join(app.config['UPLOAD_FOLDER'], username)
@@ -974,6 +1046,32 @@ def get_user_files():
 def delete_file(filename):
     """
     Delete a specific result file from the user's uploads folder.
+    ---
+    tags:
+      - Files
+    security:
+      - Bearer: []
+    parameters:
+      - in: path
+        name: filename
+        type: string
+        required: true
+        description: Name of the file to delete
+    responses:
+      200:
+        description: File deleted successfully
+        schema:
+          properties:
+            success:
+              type: boolean
+              example: true
+            message:
+              type: string
+              example: 'File user_20260327_120000_meeting.mp4 deleted'
+      404:
+        description: File not found
+      500:
+        description: Deletion error
     """
     username = current_user.email.split('@')[0]
     filepath = os.path.join(app.config['UPLOAD_FOLDER'], username, filename)
@@ -992,11 +1090,56 @@ def delete_file(filename):
 @login_required
 
 def get_history():
-
     """
-
     Return the processing history for the current user.
-
+    ---
+    tags:
+      - Processing
+    security:
+      - Bearer: []
+    responses:
+      200:
+        description: User's job processing history
+        schema:
+          properties:
+            success:
+              type: boolean
+              example: true
+            data:
+              type: array
+              items:
+                properties:
+                  id:
+                    type: integer
+                    example: 1
+                  original_filename:
+                    type: string
+                    example: 'meeting.mp4'
+                  status:
+                    type: string
+                    enum: ['processing', 'completed', 'failed']
+                    example: 'completed'
+                  whisper_model:
+                    type: string
+                    example: 'base'
+                  created_at:
+                    type: string
+                    format: date-time
+                    example: '2026-03-27T12:00:00'
+                  completed_at:
+                    type: string
+                    format: date-time
+                    example: '2026-03-27T12:45:00'
+                  result_files:
+                    type: array
+                    items:
+                      type: string
+                    example: ['meeting.csv', 'meeting.txt', 'meeting.mp3']
+                  error_message:
+                    type: string
+                    example: null
+      401:
+        description: Unauthorized - user not logged in
     """
 
     jobs = Job.query.filter_by(user_id=current_user.id).order_by(Job.created_at.desc()).all()
