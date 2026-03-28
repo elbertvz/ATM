@@ -116,6 +116,7 @@ from flask_login import LoginManager, login_user, logout_user, login_required, c
 from flask_sqlalchemy import SQLAlchemy
 from flask_mail import Mail, Message
 from itsdangerous import URLSafeTimedSerializer
+from flasgger import Swagger
 
 # Import our processor wrapper
 from flask_processor import FlaskAudioProcessor
@@ -152,6 +153,29 @@ i18n.init_app(app)
 login_manager = LoginManager()
 login_manager.init_app(app)
 login_manager.login_view = 'login'
+
+# Initialize Swagger/OpenAPI documentation
+swagger = Swagger(app, template={
+    'info': {
+        'title': 'Audio-to-Minutes API',
+        'version': '1.0.0',
+        'description': 'REST API for audio/video transcription with speaker diarization',
+        'contact': {
+            'name': 'Audio-to-Minutes Team',
+            'email': 'support@audio-to-minutes.local'
+        }
+    },
+    'basePath': '/api',
+    'schemes': ['http', 'https'],
+    'securityDefinitions': {
+        'Bearer': {
+            'type': 'apiKey',
+            'name': 'Authorization',
+            'in': 'header',
+            'description': 'JWT Authorization header'
+        }
+    }
+})
 
 # Token Serializer for Password Reset
 serializer = URLSafeTimedSerializer(app.config['SECRET_KEY'])
@@ -570,30 +594,39 @@ def index():
 def validate_token():
     """
     Validate a submitted API token via an HTTP POST request.
-
-    This route accepts a JSON payload specifying the token type (Hugging Face or
-    Ollama) and the token value to validate. It applies the appropriate local
-    validation routine and returns a JSON response indicating whether the token
-    is syntactically valid along with a short status message.
-
-    Returns
-    -------
-    flask.Response
-        A JSON response with the following fields:
-
-        - ``valid`` : bool  
-        Indicates whether the token passed validation.
-        - ``message`` : str  
-        A short explanation of the validation result.
-
-    Notes
-    -----
-    - The request body must be JSON and include a ``type`` field (``"hf"`` or
-    ``"ollama"``) and a ``value`` field containing the token string.
-    - Validation is performed locally using ``validate_hf_token`` or
-    ``validate_ollama_token``; no external API calls are made.
-    - An invalid or unknown token type results in ``valid=False`` with an
-    appropriate error message.
+    ---
+    tags:
+      - Authentication
+    security:
+      - Bearer: []
+    parameters:
+      - in: body
+        name: body
+        required: true
+        schema:
+          properties:
+            type:
+              type: string
+              enum: ['hf', 'ollama']
+              description: Token type to validate
+              example: 'hf'
+            value:
+              type: string
+              description: The token value to validate
+              example: 'hf_xxx...'
+    responses:
+      200:
+        description: Token validation result
+        schema:
+          properties:
+            valid:
+              type: boolean
+              example: true
+            message:
+              type: string
+              example: 'Valid token'
+      400:
+        description: Invalid request format
     """
     data = request.get_json()
     token_type = data.get('type')
@@ -617,7 +650,54 @@ def validate_token():
 def upload_file():
     """
     Handle media file upload and start the processing pipeline asynchronously.
-    Supports multi-user isolation and concurrent processing via semaphore.
+    ---
+    tags:
+      - Processing
+    security:
+      - Bearer: []
+    consumes:
+      - multipart/form-data
+    parameters:
+      - in: formData
+        name: file
+        type: file
+        required: true
+        description: Audio or video file to process (MP4, WAV, MP3, etc.)
+      - in: formData
+        name: hf_token
+        type: string
+        required: true
+        description: Hugging Face API token (for diarization)
+      - in: formData
+        name: whisper_model
+        type: string
+        enum: ['tiny', 'base', 'small', 'medium', 'large']
+        default: 'base'
+        description: Whisper model to use for transcription
+      - in: formData
+        name: generate_minutes
+        type: boolean
+        default: false
+        description: Generate AI minutes via Ollama
+      - in: formData
+        name: ollama_token
+        type: string
+        description: Ollama API token (required if generate_minutes=true)
+    responses:
+      200:
+        description: Processing started successfully
+        schema:
+          properties:
+            success:
+              type: boolean
+              example: true
+            message:
+              type: string
+              example: 'Processing started'
+      400:
+        description: Invalid file or configuration
+      500:
+        description: Server error
     """
     # Validate file
     if 'file' not in request.files:
@@ -953,7 +1033,209 @@ def get_history():
 
     })
 
+# %%
+@api_bp.route('/health', methods=['GET'])
+def health_check():
+    """
+    Health check endpoint - Returns application status and metrics
+    ---
+    tags:
+      - Health & Monitoring
+    responses:
+      200:
+        description: Application is healthy
+        schema:
+          properties:
+            status:
+              type: string
+              example: "healthy"
+            timestamp:
+              type: string
+              format: date-time
+              example: "2026-03-27T20:47:00"
+            uptime_seconds:
+              type: number
+              example: 3600
+            uptime_formatted:
+              type: string
+              example: "01:00:00 (HH:MM:SS)"
+            server:
+              type: object
+              properties:
+                python_version:
+                  type: string
+                flask_version:
+                  type: string
+                debug_mode:
+                  type: boolean
+                threaded:
+                  type: boolean
+            database:
+              type: object
+              properties:
+                connected:
+                  type: boolean
+                total_users:
+                  type: integer
+                total_jobs:
+                  type: integer
+                pending_jobs:
+                  type: integer
+                processing_jobs:
+                  type: integer
+            processing:
+              type: object
+              properties:
+                max_concurrent_processes:
+                  type: integer
+                active_jobs:
+                  type: integer
+                queue_size:
+                  type: integer
+            upload_folder:
+              type: object
+              properties:
+                path:
+                  type: string
+                exists:
+                  type: boolean
+                size_mb:
+                  type: number
+    """
+    try:
+        # Calculate uptime
+        uptime_delta = datetime.now() - boot_time
+        uptime_seconds = uptime_delta.total_seconds()
+        hours = int(uptime_seconds // 3600)
+        minutes = int((uptime_seconds % 3600) // 60)
+        seconds = int(uptime_seconds % 60)
+        uptime_formatted = f"{hours:02d}:{minutes:02d}:{seconds:02d}"
 
+        # Get database stats
+        try:
+            with app.app_context():
+                total_users = User.query.count()
+                total_jobs = Job.query.count()
+                pending_jobs = Job.query.filter_by(status='processing').count()
+                processing_jobs = Job.query.filter_by(status='processing').count()
+            db_connected = True
+        except Exception as e:
+            db_connected = False
+            total_users = total_jobs = pending_jobs = processing_jobs = 0
+
+        # Calculate upload folder size
+        upload_path = app.config['UPLOAD_FOLDER']
+        total_size = 0
+        if os.path.exists(upload_path):
+            for dirpath, dirnames, filenames in os.walk(upload_path):
+                for filename in filenames:
+                    filepath = os.path.join(dirpath, filename)
+                    try:
+                        total_size += os.path.getsize(filepath)
+                    except:
+                        pass
+
+        size_mb = round(total_size / (1024 * 1024), 2)
+
+        # Get active jobs from semaphore
+        active_jobs = MAX_CONCURRENT_PROCESSES - processing_semaphore._value
+
+        # Get queue size
+        queue_count = sum(q.qsize() for q in user_log_queues.values())
+
+        return jsonify({
+            'status': 'healthy',
+            'timestamp': datetime.now().isoformat(),
+            'uptime_seconds': round(uptime_seconds, 2),
+            'uptime_formatted': uptime_formatted,
+            'server': {
+                'python_version': f"{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}",
+                'flask_version': __import__('flask').__version__,
+                'debug_mode': app.debug,
+                'threaded': True
+            },
+            'database': {
+                'connected': db_connected,
+                'total_users': total_users,
+                'total_jobs': total_jobs,
+                'pending_jobs': pending_jobs,
+                'processing_jobs': processing_jobs
+            },
+            'processing': {
+                'max_concurrent_processes': MAX_CONCURRENT_PROCESSES,
+                'active_jobs': active_jobs,
+                'queue_size': queue_count
+            },
+            'upload_folder': {
+                'path': os.path.abspath(upload_path),
+                'exists': os.path.exists(upload_path),
+                'size_mb': size_mb
+            }
+        }), 200
+
+    except Exception as e:
+        return jsonify({
+            'status': 'unhealthy',
+            'error': str(e),
+            'timestamp': datetime.now().isoformat()
+        }), 500
+
+# %%
+@api_bp.route('/info', methods=['GET'])
+def app_info():
+    """
+    Get application information and capabilities
+    ---
+    tags:
+      - Health & Monitoring
+    responses:
+      200:
+        description: Application information
+        schema:
+          properties:
+            name:
+              type: string
+            version:
+              type: string
+            description:
+              type: string
+            features:
+              type: array
+              items:
+                type: string
+            supported_audio_formats:
+              type: array
+              items:
+                type: string
+            supported_video_formats:
+              type: array
+              items:
+                type: string
+            whisper_models:
+              type: array
+              items:
+                type: string
+            max_file_size_gb:
+              type: integer
+    """
+    return jsonify({
+        'name': 'Audio-to-Minutes',
+        'version': '1.0.0',
+        'description': 'Convert audio/video files into speaker-labeled transcriptions with optional AI-generated meeting minutes',
+        'features': [
+            'Audio extraction from video',
+            'Speaker diarization',
+            'Speech-to-text transcription',
+            'AI-generated meeting minutes (via Ollama)',
+            'Multi-user support with isolation',
+            'Real-time log streaming',
+            'File download and history'
+        ],
+        'supported_audio_formats': ['wav', 'mp3', 'ogg', 'flac', 'm4a'],
+        'supported_video_formats': ['mp4', 'avi', 'mov', 'mkv', 'flv', 'wmv', 'webm'],
+        'whisper_models': ['tiny', 'base', 'small', 'medium', 'large'],
+        'max_file_size_gb': 5
+    }), 200
 
 # Register the API Blueprint
 
