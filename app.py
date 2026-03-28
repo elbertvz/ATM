@@ -116,7 +116,6 @@ from flask_login import LoginManager, login_user, logout_user, login_required, c
 from flask_sqlalchemy import SQLAlchemy
 from flask_mail import Mail, Message
 from itsdangerous import URLSafeTimedSerializer
-from flasgger import Swagger
 
 # Import our processor wrapper
 from flask_processor import FlaskAudioProcessor
@@ -153,15 +152,6 @@ i18n.init_app(app)
 login_manager = LoginManager()
 login_manager.init_app(app)
 login_manager.login_view = 'login'
-
-# Initialize Swagger/OpenAPI documentation
-swagger = Swagger(app, template={
-    'info': {
-        'title': 'Audio-to-Minutes API',
-        'version': '1.0.0',
-        'description': 'REST API for audio/video transcription with speaker diarization'
-    }
-})
 
 # Token Serializer for Password Reset
 serializer = URLSafeTimedSerializer(app.config['SECRET_KEY'])
