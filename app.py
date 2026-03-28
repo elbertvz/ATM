@@ -578,29 +578,7 @@ def index():
 @api_bp.route('/validate-token', methods=['POST'])
 @login_required
 def validate_token():
-    """
-    Validate a submitted API token via an HTTP POST request.
-    ---
-    tags:
-      - Authentication
-    parameters:
-      - in: body
-        name: body
-        required: true
-        schema:
-          properties:
-            type:
-              type: string
-              description: Token type (hf or ollama)
-            value:
-              type: string
-              description: The token value to validate
-    responses:
-      200:
-        description: Token validation result
-      400:
-        description: Invalid request format
-    """
+    """Validate a submitted API token via HTTP POST request."""
     data = request.get_json()
     token_type = data.get('type')
     token_value = data.get('value', '')
@@ -621,44 +599,7 @@ def validate_token():
 @api_bp.route('/upload', methods=['POST'])
 @login_required
 def upload_file():
-    """
-    Handle media file upload and start the processing pipeline asynchronously.
-    ---
-    tags:
-      - Processing
-    consumes:
-      - multipart/form-data
-    parameters:
-      - in: formData
-        name: file
-        type: file
-        required: true
-        description: Audio or video file to process
-      - in: formData
-        name: hf_token
-        type: string
-        required: true
-        description: Hugging Face API token for diarization
-      - in: formData
-        name: whisper_model
-        type: string
-        description: Whisper model (tiny, base, small, medium, large)
-      - in: formData
-        name: generate_minutes
-        type: boolean
-        description: Generate AI minutes via Ollama
-      - in: formData
-        name: ollama_token
-        type: string
-        description: Ollama API token
-    responses:
-      200:
-        description: Processing started successfully
-      400:
-        description: Invalid file or configuration
-      500:
-        description: Server error
-    """
+    """Handle media file upload and start processing pipeline asynchronously."""
     # Validate file
     if 'file' not in request.files:
         return jsonify({
@@ -848,19 +789,7 @@ def upload_file():
 @api_bp.route('/logs')
 @login_required
 def stream_logs():
-    """
-    Stream processing logs to the client using Server-Sent Events (SSE).
-    ---
-    tags:
-      - Processing
-    produces:
-      - text/event-stream
-    responses:
-      200:
-        description: Event stream of processing logs
-      401:
-        description: Unauthorized - user not logged in
-    """
+    """Stream processing logs to the client using Server-Sent Events (SSE)."""
     user_queue = get_user_log_queue(current_user.id)
 
     def generate():
@@ -890,27 +819,7 @@ def stream_logs():
 @api_bp.route('/download/<filename>')
 @login_required
 def download_file(filename):
-    """
-    Send a processed result file to the client for download.
-    ---
-    tags:
-      - Files
-    parameters:
-      - in: path
-        name: filename
-        type: string
-        required: true
-        description: Name of the file to download
-    produces:
-      - application/octet-stream
-    responses:
-      200:
-        description: File download
-      404:
-        description: File not found
-      500:
-        description: Server error
-    """
+    """Send a processed result file to the client for download."""
     try:
         username = current_user.email.split('@')[0]
         # Security: only allow files in user's specific uploads folder
@@ -926,17 +835,7 @@ def download_file(filename):
 @api_bp.route('/files', methods=['GET'])
 @login_required
 def get_user_files():
-    """
-    List all files belonging to the current user.
-    ---
-    tags:
-      - Files
-    responses:
-      200:
-        description: List of user files
-      401:
-        description: Unauthorized - user not logged in
-    """
+    """List all files belonging to the current user."""
     username = current_user.email.split('@')[0]
     user_folder = os.path.join(app.config['UPLOAD_FOLDER'], username)
     
@@ -966,25 +865,7 @@ def get_user_files():
 @api_bp.route('/files/<filename>', methods=['DELETE'])
 @login_required
 def delete_file(filename):
-    """
-    Delete a specific result file from the user's uploads folder.
-    ---
-    tags:
-      - Files
-    parameters:
-      - in: path
-        name: filename
-        type: string
-        required: true
-        description: Name of the file to delete
-    responses:
-      200:
-        description: File deleted successfully
-      404:
-        description: File not found
-      500:
-        description: Deletion error
-    """
+    """Delete a specific result file from the user's uploads folder."""
     username = current_user.email.split('@')[0]
     filepath = os.path.join(app.config['UPLOAD_FOLDER'], username, filename)
 
@@ -1002,17 +883,7 @@ def delete_file(filename):
 @login_required
 
 def get_history():
-    """
-    Return the processing history for the current user.
-    ---
-    tags:
-      - Processing
-    responses:
-      200:
-        description: User's job processing history
-      401:
-        description: Unauthorized - user not logged in
-    """
+    """Return the processing history for the current user."""
 
     jobs = Job.query.filter_by(user_id=current_user.id).order_by(Job.created_at.desc()).all()
 
@@ -1051,17 +922,7 @@ def get_history():
 # %%
 @api_bp.route('/health', methods=['GET'])
 def health_check():
-    """
-    Health check endpoint - Returns application status and metrics
-    ---
-    tags:
-      - Health & Monitoring
-    responses:
-      200:
-        description: Application is healthy with detailed metrics
-      500:
-        description: Application health check failed
-    """
+    """Health check endpoint - Returns application status and metrics."""
     try:
         # Calculate uptime
         uptime_delta = datetime.now() - boot_time
@@ -1143,15 +1004,7 @@ def health_check():
 # %%
 @api_bp.route('/info', methods=['GET'])
 def app_info():
-    """
-    Get application information and capabilities
-    ---
-    tags:
-      - Health & Monitoring
-    responses:
-      200:
-        description: Application information
-    """
+    """Get application information and capabilities."""
     return jsonify({
         'name': 'Audio-to-Minutes',
         'version': '1.0.0',
