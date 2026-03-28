@@ -1014,6 +1014,121 @@ def app_info():
         'max_file_size_gb': 5
     }), 200
 
+# %%
+@api_bp.route('/docs', methods=['GET'])
+def api_documentation():
+    """Get complete API documentation with all available endpoints."""
+    return jsonify({
+        'title': 'Audio-to-Minutes API Documentation',
+        'base_url': 'http://localhost:5000/api',
+        'endpoints': [
+            {
+                'name': 'Health Check',
+                'url': '/api/health',
+                'method': 'GET',
+                'description': 'Check application status and get detailed metrics',
+                'authentication': 'Not required',
+                'parameters': [],
+                'example_response': {
+                    'status': 'healthy',
+                    'uptime_seconds': 3600,
+                    'database': {'connected': True, 'total_users': 5},
+                    'processing': {'active_jobs': 1, 'queue_size': 0}
+                }
+            },
+            {
+                'name': 'Application Info',
+                'url': '/api/info',
+                'method': 'GET',
+                'description': 'Get application information and capabilities',
+                'authentication': 'Not required',
+                'parameters': [],
+                'example_response': {
+                    'name': 'Audio-to-Minutes',
+                    'version': '1.0.0',
+                    'supported_audio_formats': ['wav', 'mp3', 'ogg']
+                }
+            },
+            {
+                'name': 'Validate Token',
+                'url': '/api/validate-token',
+                'method': 'POST',
+                'description': 'Validate Hugging Face or Ollama API token',
+                'authentication': 'Required (Login)',
+                'parameters': [
+                    {'name': 'type', 'type': 'string', 'required': True, 'description': 'hf or ollama'},
+                    {'name': 'value', 'type': 'string', 'required': True, 'description': 'The token to validate'}
+                ],
+                'example_curl': 'curl -X POST http://localhost:5000/api/validate-token -H "Content-Type: application/json" -d "{\"type\": \"hf\", \"value\": \"hf_xxx\"}"'
+            },
+            {
+                'name': 'Upload File',
+                'url': '/api/upload',
+                'method': 'POST',
+                'description': 'Upload audio/video file for processing',
+                'authentication': 'Required (Login)',
+                'parameters': [
+                    {'name': 'file', 'type': 'file', 'required': True, 'description': 'MP4, WAV, MP3, etc.'},
+                    {'name': 'hf_token', 'type': 'string', 'required': True, 'description': 'Hugging Face token'},
+                    {'name': 'whisper_model', 'type': 'string', 'required': False, 'description': 'tiny, base, small, medium, large'},
+                    {'name': 'generate_minutes', 'type': 'boolean', 'required': False, 'description': 'Generate AI minutes'},
+                    {'name': 'ollama_token', 'type': 'string', 'required': False, 'description': 'Ollama token if generating minutes'}
+                ],
+                'example_curl': 'curl -X POST http://localhost:5000/api/upload -F "file=@meeting.mp4" -F "hf_token=hf_xxx"'
+            },
+            {
+                'name': 'Stream Logs',
+                'url': '/api/logs',
+                'method': 'GET',
+                'description': 'Stream processing logs via Server-Sent Events (SSE)',
+                'authentication': 'Required (Login)',
+                'parameters': [],
+                'example_curl': 'curl -N http://localhost:5000/api/logs'
+            },
+            {
+                'name': 'Download File',
+                'url': '/api/download/<filename>',
+                'method': 'GET',
+                'description': 'Download processed result file',
+                'authentication': 'Required (Login)',
+                'parameters': [
+                    {'name': 'filename', 'type': 'string', 'required': True, 'description': 'Name of file to download'}
+                ],
+                'example_curl': 'curl -O http://localhost:5000/api/download/meeting.txt'
+            },
+            {
+                'name': 'List Files',
+                'url': '/api/files',
+                'method': 'GET',
+                'description': 'List all files for current user',
+                'authentication': 'Required (Login)',
+                'parameters': [],
+                'example_curl': 'curl http://localhost:5000/api/files'
+            },
+            {
+                'name': 'Delete File',
+                'url': '/api/files/<filename>',
+                'method': 'DELETE',
+                'description': 'Delete a specific file',
+                'authentication': 'Required (Login)',
+                'parameters': [
+                    {'name': 'filename', 'type': 'string', 'required': True, 'description': 'Name of file to delete'}
+                ],
+                'example_curl': 'curl -X DELETE http://localhost:5000/api/files/meeting.txt'
+            },
+            {
+                'name': 'Get History',
+                'url': '/api/history',
+                'method': 'GET',
+                'description': 'Get processing history for current user',
+                'authentication': 'Required (Login)',
+                'parameters': [],
+                'example_curl': 'curl http://localhost:5000/api/history'
+            }
+        ],
+        'note': 'All endpoints except /health, /info, and /docs require user login. Use your browser to login first at http://localhost:5000'
+    }), 200
+
 # Register the API Blueprint
 
 app.register_blueprint(api_bp)
