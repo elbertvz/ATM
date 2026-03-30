@@ -118,6 +118,25 @@
                             <option value="mistral-large:123b">Mistral Large (123B)</option>
                         </select>
                     </div>
+
+                    <!-- Notification Emails -->
+                    <div class="form-group" style="grid-column: 1 / -1;">
+                        <label>{{ t('notification_emails_label') }}</label>
+                        <small class="form-hint">{{ t('notification_emails_hint') }}</small>
+                        <div id="notificationEmailsList" class="notification-emails-list">
+                            <div class="notification-email-item notification-email-owner">
+                                <span class="email-icon">✉️</span>
+                                <span class="email-text">{{ current_user.email }}</span>
+                            </div>
+                        </div>
+                        <div class="notification-email-add">
+                            <label for="additionalEmailInput">{{ t('additional_email_label') }}</label>
+                            <div class="input-add-row">
+                                <input type="email" id="additionalEmailInput" class="form-control" placeholder="{{ t('additional_email_placeholder') }}">
+                                <button type="button" id="addEmailBtn" class="btn btn-secondary">{{ t('add_btn') }}</button>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </section>
 
@@ -211,7 +230,9 @@
             file_too_large: "{{ t('file_too_large') }}",
             process_completed: "{{ t('process_completed') }}",
             process_failed: "{{ t('process_failed') }}",
-            download: "{{ t('download') }}"
+            download: "{{ t('download') }}",
+            invalid_email: "{{ t('invalid_email') }}",
+            email_already_added: "{{ t('email_already_added') }}"
         };
     </script>
 

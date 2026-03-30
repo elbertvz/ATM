@@ -501,6 +501,65 @@ function getFileIcon(type) {
     return icons[type] || '📄';
 }
 
+// ==================== NOTIFICATION EMAILS ====================
+
+const additionalEmails = [];
+
+const emailInput = document.getElementById('additionalEmailInput');
+const addEmailBtn = document.getElementById('addEmailBtn');
+const emailsList = document.getElementById('notificationEmailsList');
+
+function renderAdditionalEmails() {
+    // Remove all extra email items (keep the owner item at index 0)
+    const extras = emailsList.querySelectorAll('.notification-email-extra');
+    extras.forEach(el => el.remove());
+
+    additionalEmails.forEach((email, idx) => {
+        const item = document.createElement('div');
+        item.className = 'notification-email-item notification-email-extra';
+        item.innerHTML = `
+            <span class="email-icon">✉️</span>
+            <span class="email-text">${email}</span>
+            <button class="notification-email-remove" data-idx="${idx}" title="Remove">×</button>
+        `;
+        emailsList.appendChild(item);
+    });
+
+    emailsList.querySelectorAll('.notification-email-remove').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const idx = parseInt(btn.getAttribute('data-idx'), 10);
+            additionalEmails.splice(idx, 1);
+            renderAdditionalEmails();
+        });
+    });
+}
+
+addEmailBtn.addEventListener('click', () => {
+    const value = emailInput.value.trim();
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    if (!emailRegex.test(value)) {
+        alert(window.i18n.invalid_email);
+        return;
+    }
+
+    if (additionalEmails.includes(value)) {
+        alert(window.i18n.email_already_added);
+        return;
+    }
+
+    additionalEmails.push(value);
+    emailInput.value = '';
+    renderAdditionalEmails();
+});
+
+emailInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+        e.preventDefault();
+        addEmailBtn.click();
+    }
+});
+
 // ==================== INITIALIZATION ====================
 
 // Validate pre-loaded tokens on page load
