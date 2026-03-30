@@ -558,6 +558,19 @@ class UploadFile(Resource):
         except (ValueError, TypeError):
             additional_emails = []
 
+        # Save minutes template file if provided
+        minutes_template_path = None
+        template_file = request.files.get('minutes_template')
+        if template_file and template_file.filename:
+            template_ext = os.path.splitext(template_file.filename)[1].lower()
+            if template_ext in ['.txt', '.md']:
+                template_filename = f"{username}_{timestamp}_template{template_ext}"
+                minutes_template_path = os.path.join(user_folder, template_filename)
+                try:
+                    template_file.save(minutes_template_path)
+                except Exception:
+                    minutes_template_path = None
+
         is_valid, msg = validate_hf_token(hf_token)
         if not is_valid:
             return {'success': False, 'error': i18n.t('err_invalid_hf_token', msg)}, 400
@@ -598,7 +611,7 @@ class UploadFile(Resource):
         # Determine queue position before incrementing the counter
         queue_position = _increment_jobs()
 
-        def process_in_background(user_email, user_locale, user_id, filepath, original_filename, username, additional_emails):
+        def process_in_background(user_email, user_locale, user_id, filepath, original_filename, username, additional_emails, minutes_template_path):
             try:
                 with processing_semaphore:
                     with app.app_context():
@@ -631,7 +644,7 @@ class UploadFile(Resource):
                                     if not msg.startswith('['): msg = f"[{datetime.now().strftime('%H:%M:%S')}] {msg}"
                                     user_queue.put(msg)
 
-                                minuta_file = generate_minutes_with_ollama(transcript_file=result['txt_file'], ollama_token=ollama_token, model=ollama_model, log_callback=minutes_log_callback)
+                                minuta_file = generate_minutes_with_ollama(transcript_file=result['txt_file'], ollama_token=ollama_token, model=ollama_model, log_callback=minutes_log_callback, template_file=minutes_template_path)
                                 result['minuta_file'] = minuta_file
                             except Exception as e:
                                 user_queue.put(f"[{datetime.now().strftime('%H:%M:%S')}] {i18n.t_raw('log_minutes_error', user_locale, str(e))}")
@@ -687,7 +700,7 @@ class UploadFile(Resource):
             finally:
                 _decrement_jobs()
 
-        thread = threading.Thread(target=process_in_background, args=(user_email, user_locale, user_id, filepath, original_filename, username, additional_emails), daemon=True)
+        thread = threading.Thread(target=process_in_background, args=(user_email, user_locale, user_id, filepath, original_filename, username, additional_emails, minutes_template_path), daemon=True)
         thread.start()
 
         # Determine if job starts immediately or waits in queue

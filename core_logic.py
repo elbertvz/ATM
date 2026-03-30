@@ -113,7 +113,8 @@ def generate_minutes_with_ollama(
     transcript_file: str,
     ollama_token: str,
     model: str = "qwen3-vl:235b",
-    log_callback: Optional[Callable[[str], None]] = None
+    log_callback: Optional[Callable[[str], None]] = None,
+    template_file: Optional[str] = None
 ) -> str:
     try:
         from ollama import Client
@@ -130,6 +131,16 @@ def generate_minutes_with_ollama(
     with open(transcript_file, 'r', encoding='utf-8') as f:
         transcription = f.read()
 
+    # Load template if provided
+    template_content = None
+    if template_file and os.path.exists(template_file):
+        try:
+            with open(template_file, 'r', encoding='utf-8') as f:
+                template_content = f.read()
+            if log_callback: log_callback("Using custom minutes template.")
+        except Exception:
+            pass
+
     try:
         client = Client(
             host="https://ollama.com",
@@ -139,7 +150,17 @@ def generate_minutes_with_ollama(
         if log_callback: log_callback(f"ERROR: {str(e)}")
         raise
 
-    messages = [{'role': 'user', 'content': f'I want you to make detailed minutes of this transcription in English and in MD format: {transcription}'}]
+    if template_content:
+        prompt = (
+            f"I want you to make detailed meeting minutes of this transcription in MD format. "
+            f"Use the following template as the structure for the minutes:\n\n"
+            f"TEMPLATE:\n{template_content}\n\n"
+            f"TRANSCRIPTION:\n{transcription}"
+        )
+    else:
+        prompt = f'I want you to make detailed minutes of this transcription in English and in MD format: {transcription}'
+
+    messages = [{'role': 'user', 'content': prompt}]
 
     minutes_content = ""
     try:

@@ -20,6 +20,7 @@ const elements = {
     ollamaIndicator: document.getElementById('ollamaIndicator'),
     generateMinutes: document.getElementById('generateMinutes'),
     ollamaModel: document.getElementById('ollamaModel'),
+    minutesTemplate: document.getElementById('minutesTemplate'),
     whisperModel: document.getElementById('whisperModel'),
     processBtn: document.getElementById('processBtn'),
     processingStatus: document.getElementById('processingStatus'),
@@ -274,9 +275,12 @@ elements.generateMinutes.addEventListener('change', () => {
     if (isChecked) {
         elements.ollamaToken.disabled = false;
         elements.ollamaModel.disabled = false;
+        elements.minutesTemplate.disabled = false;
     } else {
         elements.ollamaToken.disabled = true;
         elements.ollamaModel.disabled = true;
+        elements.minutesTemplate.disabled = true;
+        elements.minutesTemplate.value = '';
     }
 });
 
@@ -306,6 +310,9 @@ elements.processBtn.addEventListener('click', async () => {
     if (elements.generateMinutes.checked) {
         formData.append('ollama_token', elements.ollamaToken.value.trim());
         formData.append('ollama_model', elements.ollamaModel.value);
+        if (elements.minutesTemplate.files[0]) {
+            formData.append('minutes_template', elements.minutesTemplate.files[0]);
+        }
     }
 
     // Add additional notification emails
