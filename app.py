@@ -220,15 +220,26 @@ api_bp = Blueprint('api', __name__, url_prefix='/api')
 # %%
 # ========================================= HELPER FUNCTIONS =========================================
 # %%
-def send_email(to, subject, template):
-    """Send email in a background thread to avoid blocking the UI."""
+def send_email(to, subject, template, cc=None):
+    """Send email in a background thread to avoid blocking the UI.
+
+    Args:
+        to: Primary recipient email (string).
+        subject: Email subject.
+        template: HTML body.
+        cc: Optional list of additional recipient emails.
+    """
+    recipients = [to]
+    if cc:
+        recipients.extend([e for e in cc if e and e != to])
+
     msg = Message(
         subject,
-        recipients=[to],
+        recipients=recipients,
         html=template,
         sender=app.config['MAIL_DEFAULT_SENDER']
     )
-    
+
     # Threading is needed because SMTP can be slow
     def _send_async(app, msg):
         with app.app_context():
@@ -541,6 +552,11 @@ class UploadFile(Resource):
         whisper_model = request.form.get('whisper_model', 'base')
         generate_minutes = request.form.get('generate_minutes') == 'true'
         ollama_model = request.form.get('ollama_model', 'qwen3-vl:235b')
+        try:
+            additional_emails = json.loads(request.form.get('additional_emails', '[]'))
+            additional_emails = [e.strip() for e in additional_emails if isinstance(e, str) and e.strip()]
+        except (ValueError, TypeError):
+            additional_emails = []
 
         is_valid, msg = validate_hf_token(hf_token)
         if not is_valid:
@@ -582,7 +598,7 @@ class UploadFile(Resource):
         # Determine queue position before incrementing the counter
         queue_position = _increment_jobs()
 
-        def process_in_background(user_email, user_locale, user_id, filepath, original_filename, username):
+        def process_in_background(user_email, user_locale, user_id, filepath, original_filename, username, additional_emails):
             try:
                 with processing_semaphore:
                     with app.app_context():
@@ -634,7 +650,7 @@ class UploadFile(Resource):
 
                         subject = f"Process Complete: {original_filename}"
                         html_body = f"<h3>Transcription Finished!</h3><p>Hello,</p><p>The processing of your file <strong>{original_filename}</strong> has completed successfully.</p><p>You can now download your files from the application. Remember they will be automatically deleted in 6 hours.</p><p>Thank you for using Audio-to-Minutes.</p>"
-                        send_email(user_email, subject, html_body)
+                        send_email(user_email, subject, html_body, cc=additional_emails)
 
                     except Exception as e:
                         user_queue.put(f"[{datetime.now().strftime('%H:%M:%S')}] ERROR: {str(e)}")
@@ -647,11 +663,11 @@ class UploadFile(Resource):
                                 job.error_message = str(e)
                                 db.session.commit()
 
-                        send_email(user_email, f"Process Failed: {original_filename}", f"<p>Error: {str(e)}</p>")
+                        send_email(user_email, f"Process Failed: {original_filename}", f"<p>Error: {str(e)}</p>", cc=additional_emails)
             finally:
                 _decrement_jobs()
 
-        thread = threading.Thread(target=process_in_background, args=(user_email, user_locale, user_id, filepath, original_filename, username), daemon=True)
+        thread = threading.Thread(target=process_in_background, args=(user_email, user_locale, user_id, filepath, original_filename, username, additional_emails), daemon=True)
         thread.start()
 
         # Determine if job starts immediately or waits in queue
@@ -664,7 +680,7 @@ class UploadFile(Resource):
         # Notify user that processing has started
         start_subject = i18n.t_raw('email_process_started_subject', user_locale, filename=original_filename)
         start_body = i18n.t_raw('email_process_started_body', user_locale, filename=original_filename, queue_info=queue_info)
-        send_email(user_email, start_subject, start_body)
+        send_email(user_email, start_subject, start_body, cc=additional_emails)
 
         return {'success': True, 'message': 'Processing started', 'queue_position': queue_position}, 200
 

@@ -308,6 +308,11 @@ elements.processBtn.addEventListener('click', async () => {
         formData.append('ollama_model', elements.ollamaModel.value);
     }
 
+    // Add additional notification emails
+    if (additionalEmails.length > 0) {
+        formData.append('additional_emails', JSON.stringify(additionalEmails));
+    }
+
     try {
         state.isProcessing = true;
         updateProcessButton();
