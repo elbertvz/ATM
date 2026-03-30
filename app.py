@@ -782,7 +782,7 @@ class ListFiles(Resource):
                     'name': filename,
                     'size': stats.st_size,
                     'created_at': datetime.fromtimestamp(stats.st_mtime).isoformat(),
-                    'url': url_for('api.download_file', filename=filename)
+                    'url': f'/api/download/{filename}'
                 })
 
         files.sort(key=lambda x: x['created_at'], reverse=True)
