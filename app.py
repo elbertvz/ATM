@@ -220,7 +220,7 @@ api_bp = Blueprint('api', __name__, url_prefix='/api')
 # %%
 # ========================================= HELPER FUNCTIONS =========================================
 # %%
-def send_email(to, subject, template, cc=None):
+def send_email(to, subject, template, cc=None, attachments=None):
     """Send email in a background thread to avoid blocking the UI.
 
     Args:
@@ -228,6 +228,7 @@ def send_email(to, subject, template, cc=None):
         subject: Email subject.
         template: HTML body.
         cc: Optional list of additional recipient emails.
+        attachments: Optional list of (display_filename, file_path) tuples to attach.
     """
     recipients = [to]
     if cc:
@@ -239,6 +240,14 @@ def send_email(to, subject, template, cc=None):
         html=template,
         sender=app.config['MAIL_DEFAULT_SENDER']
     )
+
+    if attachments:
+        for display_name, file_path in attachments:
+            try:
+                with open(file_path, 'rb') as f:
+                    msg.attach(display_name, 'text/plain', f.read())
+            except Exception as e:
+                print(f"Warning: could not attach {display_name}: {e}")
 
     # Threading is needed because SMTP can be slow
     def _send_async(app, msg):
@@ -661,29 +670,19 @@ class UploadFile(Resource):
                                 job.result_files = json.dumps(result_filenames)
                                 db.session.commit()
 
-                        # Build results section for the email: include transcript and minutes content
-                        results_section = ""
+                        # Build attachment list for the completion email
+                        email_attachments = []
                         txt_file = result.get('txt_file')
                         if txt_file and os.path.exists(txt_file):
-                            try:
-                                with open(txt_file, 'r', encoding='utf-8') as f:
-                                    transcript_content = f.read()
-                                results_section += i18n.t_raw('email_results_transcript', user_locale, content=transcript_content)
-                            except Exception:
-                                pass
+                            email_attachments.append((os.path.basename(txt_file), txt_file))
 
                         minuta_file = result.get('minuta_file')
                         if minuta_file and os.path.exists(minuta_file):
-                            try:
-                                with open(minuta_file, 'r', encoding='utf-8') as f:
-                                    minutes_content = f.read()
-                                results_section += i18n.t_raw('email_results_minutes', user_locale, content=minutes_content)
-                            except Exception:
-                                pass
+                            email_attachments.append((os.path.basename(minuta_file), minuta_file))
 
                         subject = i18n.t_raw('email_process_complete_subject', user_locale, filename=original_filename)
-                        html_body = i18n.t_raw('email_process_complete_body', user_locale, filename=original_filename, results_section=results_section)
-                        send_email(user_email, subject, html_body, cc=additional_emails)
+                        html_body = i18n.t_raw('email_process_complete_body', user_locale, filename=original_filename, results_section='')
+                        send_email(user_email, subject, html_body, cc=additional_emails, attachments=email_attachments)
 
                     except Exception as e:
                         user_queue.put(f"[{datetime.now().strftime('%H:%M:%S')}] ERROR: {str(e)}")

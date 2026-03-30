@@ -112,11 +112,9 @@ email_process_started_body: "<h3>Your file is being processed</h3><p>Hello,</p><
 email_queue_immediate: "Processing will start immediately."
 email_queue_waiting: "You are in position <strong>{position}</strong> in the processing queue. Processing will start as soon as a slot is available."
 email_process_complete_subject: "Processing complete: {filename}"
-email_process_complete_body: "<h3>Your transcription is ready</h3><p>Hello,</p><p>The processing of <strong>{filename}</strong> completed successfully.</p><p>{results_section}</p><p>Files are available in the application for the next 6 hours.</p><p>Thank you for using Audio to Minutes.</p>"
+email_process_complete_body: "<h3>Your transcription is ready</h3><p>Hello,</p><p>The processing of <strong>{filename}</strong> completed successfully.</p><p>Your results are attached to this email. Files are also available in the application for the next 6 hours.</p><p>Thank you for using Audio to Minutes.</p>"
 email_process_failed_subject: "Processing failed: {filename}"
 email_process_failed_body: "<h3>Processing failed</h3><p>Hello,</p><p>An error occurred while processing <strong>{filename}</strong>.</p><p><strong>Error:</strong> {error}</p><p>Please try again or contact support.</p><p>Thank you for using Audio to Minutes.</p>"
-email_results_transcript: "<h4>Transcription</h4><pre style='background:#f4f4f4;padding:12px;border-radius:6px;white-space:pre-wrap;font-size:0.9em'>{content}</pre>"
-email_results_minutes: "<h4>AI Minutes</h4><pre style='background:#f0f7ff;padding:12px;border-radius:6px;white-space:pre-wrap;font-size:0.9em'>{content}</pre>"
 
 # JS messages
 process_completed: "PROCESS COMPLETED SUCCESSFULLY"
