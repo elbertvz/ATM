@@ -696,7 +696,9 @@ class UploadFile(Resource):
                                 job.error_message = str(e)
                                 db.session.commit()
 
-                        send_email(user_email, f"Process Failed: {original_filename}", f"<p>Error: {str(e)}</p>", cc=additional_emails)
+                        failed_subject = i18n.t_raw('email_process_failed_subject', user_locale, filename=original_filename)
+                        failed_body = i18n.t_raw('email_process_failed_body', user_locale, filename=original_filename, error=str(e))
+                        send_email(user_email, failed_subject, failed_body, cc=additional_emails)
             finally:
                 _decrement_jobs()
 
