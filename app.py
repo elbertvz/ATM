@@ -172,6 +172,21 @@ os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
 MAX_CONCURRENT_PROCESSES = 2
 processing_semaphore = threading.Semaphore(MAX_CONCURRENT_PROCESSES)
 
+# Counter for total jobs currently in the system (running + waiting for semaphore)
+_jobs_in_system = 0
+_jobs_in_system_lock = threading.Lock()
+
+def _increment_jobs():
+    with _jobs_in_system_lock:
+        global _jobs_in_system
+        _jobs_in_system += 1
+        return _jobs_in_system
+
+def _decrement_jobs():
+    with _jobs_in_system_lock:
+        global _jobs_in_system
+        _jobs_in_system = max(0, _jobs_in_system - 1)
+
 # Log queues per user for Server-Sent Events
 # Key: user_id, Value: queue.Queue
 user_log_queues = {}
@@ -564,81 +579,94 @@ class UploadFile(Resource):
         user_locale = i18n.get_locale()
         user_id = current_user.id
 
+        # Determine queue position before incrementing the counter
+        queue_position = _increment_jobs()
+
         def process_in_background(user_email, user_locale, user_id, filepath, original_filename, username):
-            with processing_semaphore:
-                with app.app_context():
-                    job = Job(user_id=user_id, original_filename=original_filename, status='processing', whisper_model=whisper_model)
-                    db.session.add(job)
-                    db.session.commit()
-                    job_id = job.id
-
-                user_queue = get_user_log_queue(user_id)
-
-                try:
-                    start_time_total = time.time()
-                    processor = FlaskAudioProcessor(hf_token=hf_token, whisper_model=whisper_model, log_callback=lambda msg: user_queue.put(msg), locale=user_locale)
-                    user_queue.put(f"[{datetime.now().strftime('%H:%M:%S')}] {i18n.t_raw('log_starting_process', user_locale)}")
-                    user_queue.put(f"[{datetime.now().strftime('%H:%M:%S')}] User: {user_email}")
-                    user_queue.put(f"[{datetime.now().strftime('%H:%M:%S')}] File: {original_filename}")
-
-                    file_ext = os.path.splitext(filepath)[1].lower()
-
-                    if file_ext in ['.mp4', '.avi', '.mov', '.mkv', '.flv', '.wmv', '.webm']:
-                        result = processor.process_video(filepath)
-                    else:
-                        result = processor.process_audio(filepath)
-
-                    if generate_minutes and ollama_token:
-                        try:
-                            user_queue.put(f"[{datetime.now().strftime('%H:%M:%S')}] {i18n.t_raw('log_generating_minutes', user_locale)}")
-                            from core_logic import generate_minutes_with_ollama
-                            def minutes_log_callback(msg):
-                                if not msg.startswith('['): msg = f"[{datetime.now().strftime('%H:%M:%S')}] {msg}"
-                                user_queue.put(msg)
-
-                            minuta_file = generate_minutes_with_ollama(transcript_file=result['txt_file'], ollama_token=ollama_token, model=ollama_model, log_callback=minutes_log_callback)
-                            result['minuta_file'] = minuta_file
-                        except Exception as e:
-                            user_queue.put(f"[{datetime.now().strftime('%H:%M:%S')}] {i18n.t_raw('log_minutes_error', user_locale, str(e))}")
-
-                    duration = time.time() - start_time_total
-                    user_queue.put("__PROCESSING_COMPLETE__")
-
+            try:
+                with processing_semaphore:
                     with app.app_context():
-                        job = db.session.get(Job, job_id)
-                        if job:
-                            job.status = 'completed'
-                            job.completed_at = datetime.utcnow()
-                            result_filenames = [os.path.basename(v) for k, v in result.items() if k.endswith('_file') and isinstance(v, str)]
-                            job.result_files = json.dumps(result_filenames)
-                            db.session.commit()
+                        job = Job(user_id=user_id, original_filename=original_filename, status='processing', whisper_model=whisper_model)
+                        db.session.add(job)
+                        db.session.commit()
+                        job_id = job.id
 
-                    subject = f"Process Complete: {original_filename}"
-                    html_body = f"<h3>Transcription Finished!</h3><p>Hello,</p><p>The processing of your file <strong>{original_filename}</strong> has completed successfully.</p><p>You can now download your files from the application. Remember they will be automatically deleted in 6 hours.</p><p>Thank you for using Audio-to-Minutes.</p>"
-                    send_email(user_email, subject, html_body)
+                    user_queue = get_user_log_queue(user_id)
 
-                except Exception as e:
-                    user_queue.put(f"[{datetime.now().strftime('%H:%M:%S')}] ERROR: {str(e)}")
-                    user_queue.put("__PROCESSING_ERROR__")
-                    with app.app_context():
-                        job = db.session.get(Job, job_id)
-                        if job:
-                            job.status = 'failed'
-                            job.completed_at = datetime.utcnow()
-                            job.error_message = str(e)
-                            db.session.commit()
+                    try:
+                        start_time_total = time.time()
+                        processor = FlaskAudioProcessor(hf_token=hf_token, whisper_model=whisper_model, log_callback=lambda msg: user_queue.put(msg), locale=user_locale)
+                        user_queue.put(f"[{datetime.now().strftime('%H:%M:%S')}] {i18n.t_raw('log_starting_process', user_locale)}")
+                        user_queue.put(f"[{datetime.now().strftime('%H:%M:%S')}] User: {user_email}")
+                        user_queue.put(f"[{datetime.now().strftime('%H:%M:%S')}] File: {original_filename}")
 
-                    send_email(user_email, f"Process Failed: {original_filename}", f"<p>Error: {str(e)}</p>")
+                        file_ext = os.path.splitext(filepath)[1].lower()
+
+                        if file_ext in ['.mp4', '.avi', '.mov', '.mkv', '.flv', '.wmv', '.webm']:
+                            result = processor.process_video(filepath)
+                        else:
+                            result = processor.process_audio(filepath)
+
+                        if generate_minutes and ollama_token:
+                            try:
+                                user_queue.put(f"[{datetime.now().strftime('%H:%M:%S')}] {i18n.t_raw('log_generating_minutes', user_locale)}")
+                                from core_logic import generate_minutes_with_ollama
+                                def minutes_log_callback(msg):
+                                    if not msg.startswith('['): msg = f"[{datetime.now().strftime('%H:%M:%S')}] {msg}"
+                                    user_queue.put(msg)
+
+                                minuta_file = generate_minutes_with_ollama(transcript_file=result['txt_file'], ollama_token=ollama_token, model=ollama_model, log_callback=minutes_log_callback)
+                                result['minuta_file'] = minuta_file
+                            except Exception as e:
+                                user_queue.put(f"[{datetime.now().strftime('%H:%M:%S')}] {i18n.t_raw('log_minutes_error', user_locale, str(e))}")
+
+                        duration = time.time() - start_time_total
+                        user_queue.put("__PROCESSING_COMPLETE__")
+
+                        with app.app_context():
+                            job = db.session.get(Job, job_id)
+                            if job:
+                                job.status = 'completed'
+                                job.completed_at = datetime.utcnow()
+                                result_filenames = [os.path.basename(v) for k, v in result.items() if k.endswith('_file') and isinstance(v, str)]
+                                job.result_files = json.dumps(result_filenames)
+                                db.session.commit()
+
+                        subject = f"Process Complete: {original_filename}"
+                        html_body = f"<h3>Transcription Finished!</h3><p>Hello,</p><p>The processing of your file <strong>{original_filename}</strong> has completed successfully.</p><p>You can now download your files from the application. Remember they will be automatically deleted in 6 hours.</p><p>Thank you for using Audio-to-Minutes.</p>"
+                        send_email(user_email, subject, html_body)
+
+                    except Exception as e:
+                        user_queue.put(f"[{datetime.now().strftime('%H:%M:%S')}] ERROR: {str(e)}")
+                        user_queue.put("__PROCESSING_ERROR__")
+                        with app.app_context():
+                            job = db.session.get(Job, job_id)
+                            if job:
+                                job.status = 'failed'
+                                job.completed_at = datetime.utcnow()
+                                job.error_message = str(e)
+                                db.session.commit()
+
+                        send_email(user_email, f"Process Failed: {original_filename}", f"<p>Error: {str(e)}</p>")
+            finally:
+                _decrement_jobs()
 
         thread = threading.Thread(target=process_in_background, args=(user_email, user_locale, user_id, filepath, original_filename, username), daemon=True)
         thread.start()
 
+        # Determine if job starts immediately or waits in queue
+        slots_available = processing_semaphore._value
+        if slots_available > 0:
+            queue_info = i18n.t_raw('email_queue_immediate', user_locale)
+        else:
+            queue_info = i18n.t_raw('email_queue_waiting', user_locale, position=queue_position)
+
         # Notify user that processing has started
         start_subject = i18n.t_raw('email_process_started_subject', user_locale, filename=original_filename)
-        start_body = i18n.t_raw('email_process_started_body', user_locale, filename=original_filename)
+        start_body = i18n.t_raw('email_process_started_body', user_locale, filename=original_filename, queue_info=queue_info)
         send_email(user_email, start_subject, start_body)
 
-        return {'success': True, 'message': 'Processing started'}, 200
+        return {'success': True, 'message': 'Processing started', 'queue_position': queue_position}, 200
 
 # Stream Logs Endpoint
 @ns_processing.route('/logs')

@@ -329,6 +329,13 @@ elements.processBtn.addEventListener('click', async () => {
             return;
         }
 
+        // Show queue position in the log
+        if (data.queue_position <= 2) {
+            addLog(window.i18n.queue_position_immediate, 'success');
+        } else {
+            addLog(window.i18n.queue_position_waiting.replace('{position}', data.queue_position));
+        }
+
         // Start listening to logs
         startLogStream();
 
