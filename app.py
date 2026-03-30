@@ -648,8 +648,28 @@ class UploadFile(Resource):
                                 job.result_files = json.dumps(result_filenames)
                                 db.session.commit()
 
-                        subject = f"Process Complete: {original_filename}"
-                        html_body = f"<h3>Transcription Finished!</h3><p>Hello,</p><p>The processing of your file <strong>{original_filename}</strong> has completed successfully.</p><p>You can now download your files from the application. Remember they will be automatically deleted in 6 hours.</p><p>Thank you for using Audio-to-Minutes.</p>"
+                        # Build results section for the email: include transcript and minutes content
+                        results_section = ""
+                        txt_file = result.get('txt_file')
+                        if txt_file and os.path.exists(txt_file):
+                            try:
+                                with open(txt_file, 'r', encoding='utf-8') as f:
+                                    transcript_content = f.read()
+                                results_section += i18n.t_raw('email_results_transcript', user_locale, content=transcript_content)
+                            except Exception:
+                                pass
+
+                        minuta_file = result.get('minuta_file')
+                        if minuta_file and os.path.exists(minuta_file):
+                            try:
+                                with open(minuta_file, 'r', encoding='utf-8') as f:
+                                    minutes_content = f.read()
+                                results_section += i18n.t_raw('email_results_minutes', user_locale, content=minutes_content)
+                            except Exception:
+                                pass
+
+                        subject = i18n.t_raw('email_process_complete_subject', user_locale, filename=original_filename)
+                        html_body = i18n.t_raw('email_process_complete_body', user_locale, filename=original_filename, results_section=results_section)
                         send_email(user_email, subject, html_body, cc=additional_emails)
 
                     except Exception as e:
