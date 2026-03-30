@@ -102,6 +102,16 @@ auto_delete_warning: "All generated files are automatically deleted <strong>6 ho
 important_label: "Important:"
 footer_text: "Web Interface | Powered by Whisper, pyannote.audio & Ollama"
 
+# Email templates
+email_process_started_subject: "Processing started: {filename}"
+email_process_started_body: "<h3>Your file is being processed</h3><p>Hello,</p><p>Your file <strong>{filename}</strong> has been received and processing has started.</p><p>You will receive another email as soon as it is complete, with your results attached.</p><p>Thank you for using Audio to Minutes.</p>"
+email_process_complete_subject: "Processing complete: {filename}"
+email_process_complete_body: "<h3>Your transcription is ready</h3><p>Hello,</p><p>The processing of <strong>{filename}</strong> completed successfully.</p><p>{results_section}</p><p>Files are available in the application for the next 6 hours.</p><p>Thank you for using Audio to Minutes.</p>"
+email_process_failed_subject: "Processing failed: {filename}"
+email_process_failed_body: "<h3>Processing failed</h3><p>Hello,</p><p>An error occurred while processing <strong>{filename}</strong>.</p><p><strong>Error:</strong> {error}</p><p>Please try again or contact support.</p><p>Thank you for using Audio to Minutes.</p>"
+email_results_transcript: "<h4>Transcription</h4><pre style='background:#f4f4f4;padding:12px;border-radius:6px;white-space:pre-wrap;font-size:0.9em'>{content}</pre>"
+email_results_minutes: "<h4>AI Minutes</h4><pre style='background:#f0f7ff;padding:12px;border-radius:6px;white-space:pre-wrap;font-size:0.9em'>{content}</pre>"
+
 # JS messages
 process_completed: "PROCESS COMPLETED SUCCESSFULLY"
 process_failed: "Processing failed. Check logs for details."

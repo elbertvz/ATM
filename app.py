@@ -633,6 +633,11 @@ class UploadFile(Resource):
         thread = threading.Thread(target=process_in_background, args=(user_email, user_locale, user_id, filepath, original_filename, username), daemon=True)
         thread.start()
 
+        # Notify user that processing has started
+        start_subject = i18n.t_raw('email_process_started_subject', user_locale, filename=original_filename)
+        start_body = i18n.t_raw('email_process_started_body', user_locale, filename=original_filename)
+        send_email(user_email, start_subject, start_body)
+
         return {'success': True, 'message': 'Processing started'}, 200
 
 # Stream Logs Endpoint
