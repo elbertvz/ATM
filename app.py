@@ -567,19 +567,6 @@ class UploadFile(Resource):
         except (ValueError, TypeError):
             additional_emails = []
 
-        # Save minutes template file if provided
-        minutes_template_path = None
-        template_file = request.files.get('minutes_template')
-        if template_file and template_file.filename:
-            template_ext = os.path.splitext(template_file.filename)[1].lower()
-            if template_ext in ['.txt', '.md']:
-                template_filename = f"{username}_{timestamp}_template{template_ext}"
-                minutes_template_path = os.path.join(user_folder, template_filename)
-                try:
-                    template_file.save(minutes_template_path)
-                except Exception:
-                    minutes_template_path = None
-
         is_valid, msg = validate_hf_token(hf_token)
         if not is_valid:
             return {'success': False, 'error': i18n.t('err_invalid_hf_token', msg)}, 400
@@ -605,6 +592,19 @@ class UploadFile(Resource):
             file.save(filepath)
         except Exception as e:
             return {'success': False, 'error': i18n.t('err_file_save_error', str(e))}, 500
+
+        # Save minutes template file if provided (needs username, timestamp, user_folder)
+        minutes_template_path = None
+        template_file = request.files.get('minutes_template')
+        if template_file and template_file.filename:
+            template_ext = os.path.splitext(template_file.filename)[1].lower()
+            if template_ext in ['.txt', '.md']:
+                template_filename = f"{username}_{timestamp}_template{template_ext}"
+                minutes_template_path = os.path.join(user_folder, template_filename)
+                try:
+                    template_file.save(minutes_template_path)
+                except Exception:
+                    minutes_template_path = None
 
         user_queue = get_user_log_queue(current_user.id)
         while not user_queue.empty():
