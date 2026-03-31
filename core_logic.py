@@ -231,17 +231,6 @@ def extract_text_from_document(
         if log_callback:
             log_callback("Extracted text from DOCX document.")
 
-    elif ext == '.rtf':
-        try:
-            from striprtf.striprtf import rtf_to_text
-        except ImportError:
-            raise ImportError("Library 'striprtf' is not installed. Run: pip install striprtf")
-        with open(filepath, 'r', encoding='utf-8', errors='replace') as f:
-            rtf_content = f.read()
-        text = rtf_to_text(rtf_content)
-        if log_callback:
-            log_callback("Extracted text from RTF document.")
-
     else:
         raise ValueError(f"Unsupported document format: {ext}")
 
@@ -254,17 +243,17 @@ def extract_text_from_document(
     return raw_txt_path
 
 
-# ==================== RTF CONVERSION ====================
-def convert_minutes_to_rtf(
+# ==================== DOCX CONVERSION ====================
+def convert_minutes_to_docx(
     minuta_txt_path: str,
     log_callback: Optional[Callable[[str], None]] = None
 ) -> Optional[str]:
     """
-    Convert a Markdown minutes file to RTF using pypandoc/Pandoc.
+    Convert a Markdown minutes file to DOCX using pypandoc/Pandoc.
 
     Preserves headings, lists, bold/italic, and tables from the Markdown
-    source.  Returns the RTF file path on success, or None if Pandoc is
-    unavailable or conversion fails (so the caller can continue without RTF).
+    source.  Returns the DOCX file path on success, or None if Pandoc is
+    unavailable or conversion fails (so the caller can continue without DOCX).
 
     Parameters
     ----------
@@ -276,22 +265,22 @@ def convert_minutes_to_rtf(
     Returns
     -------
     str or None
-        Path to the generated .rtf file, or None on failure.
+        Path to the generated .docx file, or None on failure.
     """
     try:
         import pypandoc
     except ImportError:
         if log_callback:
-            log_callback("Warning: 'pypandoc' not installed — RTF output skipped.")
+            log_callback("Warning: 'pypandoc' not installed — DOCX output skipped.")
         return None
 
-    rtf_path = minuta_txt_path.replace('.txt', '.rtf')
+    docx_path = minuta_txt_path.replace('.txt', '.docx')
     try:
-        pypandoc.convert_file(minuta_txt_path, 'rtf', outputfile=rtf_path, format='markdown')
+        pypandoc.convert_file(minuta_txt_path, 'docx', outputfile=docx_path, format='markdown')
         if log_callback:
-            log_callback(f"RTF minutes saved to: {os.path.basename(rtf_path)}")
-        return rtf_path
+            log_callback(f"DOCX minutes saved to: {os.path.basename(docx_path)}")
+        return docx_path
     except Exception as e:
         if log_callback:
-            log_callback(f"Warning: RTF conversion failed: {e}")
+            log_callback(f"Warning: DOCX conversion failed: {e}")
         return None

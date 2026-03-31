@@ -107,7 +107,7 @@ import time
 import json
 import queue
 import threading
-from datetime import datetime
+from datetime import datetime, UTC
 import time
 import atexit
 from apscheduler.schedulers.background import BackgroundScheduler
@@ -353,12 +353,12 @@ def allowed_file(filename):
     ALLOWED_EXTENSIONS = {
         'mp4', 'avi', 'mov', 'mkv', 'flv', 'wmv', 'webm',  # Videos
         'wav', 'mp3', 'ogg', 'flac', 'm4a',                 # Audio
-        'docx', 'md', 'txt', 'rtf'                          # Documents
+        'docx', 'md', 'txt'                                  # Documents
     }
     return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
 
 
-DOCUMENT_EXTENSIONS = {'docx', 'md', 'txt', 'rtf'}
+DOCUMENT_EXTENSIONS = {'docx', 'md', 'txt'}
 
 EMAIL_MAX_ATTACHMENT_BYTES = 20 * 1024 * 1024  # 20 MB
 
@@ -373,8 +373,8 @@ def _get_result_file_type(filename: str) -> str:
         return 'Diarization CSV'
     if '_raw.txt' in fn:
         return 'Raw Text'
-    if fn.endswith('.rtf'):
-        return 'AI Minutes RTF'
+    if fn.endswith('.docx'):
+        return 'AI Minutes DOCX'
     if '_minuta.txt' in fn:
         return 'AI Minutes'
     if fn.endswith('.txt'):
@@ -701,8 +701,8 @@ class UploadFile(Resource):
                         result = {}
 
                         if is_document_mode:
-                            # Document pipeline: extract text -> Ollama -> RTF
-                            from core_logic import extract_text_from_document, generate_minutes_with_ollama, convert_minutes_to_rtf
+                            # Document pipeline: extract text -> Ollama -> DOCX
+                            from core_logic import extract_text_from_document, generate_minutes_with_ollama, convert_minutes_to_docx
                             user_queue.put(f"[{datetime.now().strftime('%H:%M:%S')}] Processing document: {original_filename}")
                             raw_txt_path = extract_text_from_document(filepath, log_callback=minutes_log_callback)
                             result['raw_txt_file'] = raw_txt_path
@@ -717,9 +717,9 @@ class UploadFile(Resource):
                             )
                             result['minuta_file'] = minuta_file
 
-                            rtf_file = convert_minutes_to_rtf(minuta_file, log_callback=minutes_log_callback)
+                            rtf_file = convert_minutes_to_docx(minuta_file, log_callback=minutes_log_callback)
                             if rtf_file:
-                                result['minuta_rtf_file'] = rtf_file
+                                result['minuta_docx_file'] = rtf_file
 
                         else:
                             # Media pipeline: transcribe -> optionally Ollama
@@ -732,7 +732,7 @@ class UploadFile(Resource):
 
                             if generate_minutes and ollama_token:
                                 try:
-                                    from core_logic import generate_minutes_with_ollama, convert_minutes_to_rtf
+                                    from core_logic import generate_minutes_with_ollama, convert_minutes_to_docx
                                     user_queue.put(f"[{datetime.now().strftime('%H:%M:%S')}] {i18n.t_raw('log_generating_minutes', user_locale)}")
                                     minuta_file = generate_minutes_with_ollama(
                                         transcript_file=result['txt_file'],
@@ -743,9 +743,9 @@ class UploadFile(Resource):
                                     )
                                     result['minuta_file'] = minuta_file
 
-                                    rtf_file = convert_minutes_to_rtf(minuta_file, log_callback=minutes_log_callback)
+                                    rtf_file = convert_minutes_to_docx(minuta_file, log_callback=minutes_log_callback)
                                     if rtf_file:
-                                        result['minuta_rtf_file'] = rtf_file
+                                        result['minuta_docx_file'] = rtf_file
                                 except Exception as e:
                                     user_queue.put(f"[{datetime.now().strftime('%H:%M:%S')}] {i18n.t_raw('log_minutes_error', user_locale, str(e))}")
 
@@ -756,14 +756,14 @@ class UploadFile(Resource):
                             job = db.session.get(Job, job_id)
                             if job:
                                 job.status = 'completed'
-                                job.completed_at = datetime.utcnow()
+                                job.completed_at = datetime.now(UTC)
                                 result_filenames = [os.path.basename(v) for k, v in result.items() if k.endswith('_file') and isinstance(v, str)]
                                 job.result_files = json.dumps(result_filenames)
                                 db.session.commit()
 
                         # Build attachment list for the completion email
                         email_attachments = []
-                        for key in ('raw_txt_file', 'txt_file', 'minuta_file', 'minuta_rtf_file'):
+                        for key in ('raw_txt_file', 'txt_file', 'minuta_file', 'minuta_docx_file'):
                             fpath = result.get(key)
                             if fpath and os.path.exists(fpath):
                                 email_attachments.append((os.path.basename(fpath), fpath))

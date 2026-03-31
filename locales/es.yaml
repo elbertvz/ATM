@@ -63,7 +63,7 @@ log_no_words: "No se encontraron palabras en la transcripción."
 
 # File upload
 supported_formats: "Multimedia: MP4, AVI, MOV, MKV, WAV, MP3 (máx 5GB)"
-supported_formats_docs: "Documentos: DOCX, MD, TXT, RTF"
+supported_formats_docs: "Documentos: DOCX, MD, TXT"
 invalid_file_format: "Formato de archivo inválido. Selecciona un archivo de video, audio o documento."
 file_too_large: "El archivo es demasiado grande. Tamaño máximo: 5 GB."
 

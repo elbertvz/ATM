@@ -1,6 +1,6 @@
 // ==================== GLOBAL STATE ====================
 
-const DOCUMENT_EXTENSIONS = ['docx', 'md', 'txt', 'rtf'];
+const DOCUMENT_EXTENSIONS = ['docx', 'md', 'txt'];
 
 const state = {
     selectedFile: null,
@@ -158,7 +158,7 @@ function handleFileSelect(file) {
     const allowedExtensions = [
         'mp4', 'avi', 'mov', 'mkv', 'flv', 'wmv', 'webm',
         'wav', 'mp3', 'ogg', 'flac', 'm4a',
-        'docx', 'md', 'txt', 'rtf'
+        'docx', 'md', 'txt'
     ];
     const fileExt = file.name.split('.').pop().toLowerCase();
 
@@ -538,7 +538,7 @@ function getFileIcon(type) {
         'Transcription TXT': '📝',
         'Raw Text': '📄',
         'AI Minutes': '🤖',
-        'AI Minutes RTF': '📋'
+        'AI Minutes DOCX': '📋'
     };
     return icons[type] || '📄';
 }

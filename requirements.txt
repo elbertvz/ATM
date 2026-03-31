@@ -45,7 +45,6 @@ pytest-cov>=4.1.0
 # APScheduler for scheduling tasks
 APScheduler>=3.11.1
 
-# Document processing (for .docx, .rtf input and .rtf output)
+# Document processing (for .docx input and .docx output)
 python-docx>=1.1.0
-striprtf>=0.0.26
 pypandoc>=1.13
