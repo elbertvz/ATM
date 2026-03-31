@@ -1,9 +1,12 @@
 // ==================== GLOBAL STATE ====================
 
+const DOCUMENT_EXTENSIONS = ['docx', 'md', 'txt', 'rtf'];
+
 const state = {
     selectedFile: null,
     isProcessing: false,
-    eventSource: null
+    eventSource: null,
+    isDocumentMode: false
 };
 
 // ==================== DOM ELEMENTS ====================
@@ -21,6 +24,11 @@ const elements = {
     generateMinutes: document.getElementById('generateMinutes'),
     ollamaModel: document.getElementById('ollamaModel'),
     minutesTemplate: document.getElementById('minutesTemplate'),
+    templateLibrary: document.getElementById('templateLibrary'),
+    templatePreviewToggle: document.getElementById('templatePreviewToggle'),
+    togglePreviewBtn: document.getElementById('togglePreviewBtn'),
+    templatePreviewContainer: document.getElementById('templatePreviewContainer'),
+    templatePreviewContent: document.getElementById('templatePreviewContent'),
     whisperModel: document.getElementById('whisperModel'),
     processBtn: document.getElementById('processBtn'),
     processingStatus: document.getElementById('processingStatus'),
@@ -56,10 +64,8 @@ async function loadUserFiles() {
 
         data.files.forEach(file => {
             const row = document.createElement('tr');
-            
             const date = new Date(file.created_at).toLocaleString();
             const size = formatBytes(file.size);
-
             row.innerHTML = `
                 <td><span class="file-name-cell">${file.name}</span></td>
                 <td>${size}</td>
@@ -74,7 +80,6 @@ async function loadUserFiles() {
             elements.userFilesList.appendChild(row);
         });
 
-        // Add event listeners to delete buttons
         document.querySelectorAll('.delete-file-btn').forEach(btn => {
             btn.addEventListener('click', (e) => {
                 const filename = e.target.getAttribute('data-filename');
@@ -91,11 +96,8 @@ async function loadUserFiles() {
 
 async function deleteFile(filename) {
     try {
-        const response = await fetch(`/api/files/${filename}`, {
-            method: 'DELETE'
-        });
+        const response = await fetch(`/api/files/${filename}`, { method: 'DELETE' });
         const data = await response.json();
-
         if (data.success) {
             loadUserFiles();
         } else {
@@ -119,20 +121,13 @@ elements.refreshFilesBtn.addEventListener('click', loadUserFiles);
 
 // ==================== FILE UPLOAD HANDLERS ====================
 
-// Click to upload
-elements.dropZone.addEventListener('click', () => {
-    elements.fileInput.click();
-});
+elements.dropZone.addEventListener('click', () => elements.fileInput.click());
 
-// File input change
 elements.fileInput.addEventListener('change', (e) => {
     const file = e.target.files[0];
-    if (file) {
-        handleFileSelect(file);
-    }
+    if (file) handleFileSelect(file);
 });
 
-// Drag and drop
 elements.dropZone.addEventListener('dragover', (e) => {
     e.preventDefault();
     elements.dropZone.classList.add('drag-over');
@@ -146,20 +141,25 @@ elements.dropZone.addEventListener('drop', (e) => {
     e.preventDefault();
     elements.dropZone.classList.remove('drag-over');
     const file = e.dataTransfer.files[0];
-    if (file) {
-        handleFileSelect(file);
-    }
+    if (file) handleFileSelect(file);
 });
 
-// Clear file
 elements.clearFile.addEventListener('click', (e) => {
     e.stopPropagation();
     clearFile();
 });
 
+function isDocumentFile(filename) {
+    const ext = filename.split('.').pop().toLowerCase();
+    return DOCUMENT_EXTENSIONS.includes(ext);
+}
+
 function handleFileSelect(file) {
-    // Validate file type
-    const allowedExtensions = ['mp4', 'avi', 'mov', 'mkv', 'flv', 'wmv', 'webm', 'wav', 'mp3', 'ogg', 'flac', 'm4a'];
+    const allowedExtensions = [
+        'mp4', 'avi', 'mov', 'mkv', 'flv', 'wmv', 'webm',
+        'wav', 'mp3', 'ogg', 'flac', 'm4a',
+        'docx', 'md', 'txt', 'rtf'
+    ];
     const fileExt = file.name.split('.').pop().toLowerCase();
 
     if (!allowedExtensions.includes(fileExt)) {
@@ -167,8 +167,7 @@ function handleFileSelect(file) {
         return;
     }
 
-    // Validate file size (5 GB)
-    const maxSize = 5 * 1024 * 1024 * 1024; // 5 GB in bytes
+    const maxSize = 5 * 1024 * 1024 * 1024;
     if (file.size > maxSize) {
         alert(window.i18n.file_too_large);
         return;
@@ -179,6 +178,7 @@ function handleFileSelect(file) {
     elements.dropZone.style.display = 'none';
     elements.fileInfo.style.display = 'flex';
 
+    applyDocumentMode(isDocumentFile(file.name));
     updateProcessButton();
 }
 
@@ -187,81 +187,96 @@ function clearFile() {
     elements.fileInput.value = '';
     elements.dropZone.style.display = 'block';
     elements.fileInfo.style.display = 'none';
+    applyDocumentMode(false);
     updateProcessButton();
+}
+
+// ==================== DOCUMENT MODE ====================
+
+function applyDocumentMode(isDoc) {
+    state.isDocumentMode = isDoc;
+
+    if (isDoc) {
+        // Disable media-only controls
+        elements.whisperModel.disabled = true;
+        elements.hfToken.disabled = true;
+        elements.hfIndicator.textContent = '';
+        elements.hfIndicator.className = 'token-indicator';
+
+        // Force generate minutes on and locked
+        elements.generateMinutes.checked = true;
+        elements.generateMinutes.disabled = true;
+
+        // Enable Ollama controls
+        elements.ollamaToken.disabled = false;
+        elements.ollamaModel.disabled = false;
+        elements.minutesTemplate.disabled = false;
+        elements.templateLibrary.disabled = false;
+    } else {
+        // Restore media controls
+        elements.whisperModel.disabled = false;
+        elements.hfToken.disabled = false;
+
+        // Restore checkbox to unchecked and enabled
+        elements.generateMinutes.checked = false;
+        elements.generateMinutes.disabled = false;
+
+        // Disable Ollama controls (re-enabled by checkbox)
+        elements.ollamaToken.disabled = true;
+        elements.ollamaModel.disabled = true;
+        elements.minutesTemplate.disabled = true;
+        elements.templateLibrary.disabled = true;
+
+        // Re-validate HF token if present
+        const hfVal = elements.hfToken.value.trim();
+        if (hfVal) validateHfToken(hfVal);
+    }
 }
 
 // ==================== TOKEN VALIDATION ====================
 
-// Real-time HF token validation
-elements.hfToken.addEventListener('input', async () => {
-    const token = elements.hfToken.value.trim();
-
+async function validateHfToken(token) {
     if (!token) {
         elements.hfIndicator.textContent = '';
         elements.hfIndicator.className = 'token-indicator';
         updateProcessButton();
         return;
     }
-
     try {
         const response = await fetch('/api/validate-token', {
             method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-                type: 'hf',
-                value: token
-            })
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ type: 'hf', value: token })
         });
-
         const data = await response.json();
-
-        if (data.valid) {
-            elements.hfIndicator.textContent = '✓';
-            elements.hfIndicator.className = 'token-indicator valid';
-        } else {
-            elements.hfIndicator.textContent = '✗';
-            elements.hfIndicator.className = 'token-indicator invalid';
-        }
+        elements.hfIndicator.textContent = data.valid ? '✓' : '✗';
+        elements.hfIndicator.className = 'token-indicator ' + (data.valid ? 'valid' : 'invalid');
     } catch (error) {
         console.error('Error validating token:', error);
     }
-
     updateProcessButton();
+}
+
+elements.hfToken.addEventListener('input', async () => {
+    await validateHfToken(elements.hfToken.value.trim());
 });
 
-// Real-time Ollama token validation
 elements.ollamaToken.addEventListener('input', async () => {
     const token = elements.ollamaToken.value.trim();
-
     if (!token) {
         elements.ollamaIndicator.textContent = '';
         elements.ollamaIndicator.className = 'token-indicator';
         return;
     }
-
     try {
         const response = await fetch('/api/validate-token', {
             method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-                type: 'ollama',
-                value: token
-            })
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ type: 'ollama', value: token })
         });
-
         const data = await response.json();
-
-        if (data.valid) {
-            elements.ollamaIndicator.textContent = '✓';
-            elements.ollamaIndicator.className = 'token-indicator valid';
-        } else {
-            elements.ollamaIndicator.textContent = '✗';
-            elements.ollamaIndicator.className = 'token-indicator invalid';
-        }
+        elements.ollamaIndicator.textContent = data.valid ? '✓' : '✗';
+        elements.ollamaIndicator.className = 'token-indicator ' + (data.valid ? 'valid' : 'invalid');
     } catch (error) {
         console.error('Error validating token:', error);
     }
@@ -271,41 +286,85 @@ elements.ollamaToken.addEventListener('input', async () => {
 
 elements.generateMinutes.addEventListener('change', () => {
     const isChecked = elements.generateMinutes.checked;
+    elements.ollamaToken.disabled = !isChecked;
+    elements.ollamaModel.disabled = !isChecked;
+    elements.minutesTemplate.disabled = !isChecked;
+    elements.templateLibrary.disabled = !isChecked;
+    if (!isChecked) elements.minutesTemplate.value = '';
+});
 
-    if (isChecked) {
-        elements.ollamaToken.disabled = false;
-        elements.ollamaModel.disabled = false;
-        elements.minutesTemplate.disabled = false;
-    } else {
-        elements.ollamaToken.disabled = true;
-        elements.ollamaModel.disabled = true;
-        elements.minutesTemplate.disabled = true;
-        elements.minutesTemplate.value = '';
+// ==================== TEMPLATE LIBRARY ====================
+
+async function loadTemplateLibrary() {
+    try {
+        const response = await fetch('/api/templates');
+        const data = await response.json();
+        if (!data.success) return;
+
+        const select = elements.templateLibrary;
+        // Keep the first placeholder option
+        while (select.options.length > 1) select.remove(1);
+
+        data.templates.forEach(t => {
+            const opt = document.createElement('option');
+            opt.value = t.file;
+            opt.textContent = t.name;
+            select.appendChild(opt);
+        });
+    } catch (error) {
+        console.error('Error loading templates:', error);
     }
+}
+
+elements.templateLibrary.addEventListener('change', async () => {
+    const selected = elements.templateLibrary.value;
+    if (!selected) {
+        elements.templatePreviewToggle.style.display = 'none';
+        elements.templatePreviewContainer.style.display = 'none';
+        elements.templatePreviewContent.innerHTML = '';
+        return;
+    }
+    elements.templatePreviewToggle.style.display = 'block';
+    // Lazy-load content
+    try {
+        const response = await fetch(`/api/templates/${selected}`);
+        const data = await response.json();
+        if (data.success) {
+            elements.templatePreviewContent.innerHTML = marked.parse(data.content);
+        }
+    } catch (error) {
+        console.error('Error loading template content:', error);
+    }
+});
+
+elements.togglePreviewBtn.addEventListener('click', () => {
+    const isVisible = elements.templatePreviewContainer.style.display !== 'none';
+    elements.templatePreviewContainer.style.display = isVisible ? 'none' : 'block';
+    elements.togglePreviewBtn.textContent = isVisible
+        ? window.i18n.template_preview_show
+        : window.i18n.template_preview_hide;
 });
 
 // ==================== PROCESS BUTTON ====================
 
 function updateProcessButton() {
     const hasFile = state.selectedFile !== null;
-    const hasValidHfToken = elements.hfIndicator.classList.contains('valid');
-
+    const hasValidHfToken = state.isDocumentMode || elements.hfIndicator.classList.contains('valid');
     elements.processBtn.disabled = !hasFile || !hasValidHfToken || state.isProcessing;
 }
 
 elements.processBtn.addEventListener('click', async () => {
     if (state.isProcessing) return;
 
-    // Clear previous results
     elements.resultsSection.style.display = 'none';
     clearLog();
 
-    // Create form data
     const formData = new FormData();
     formData.append('file', state.selectedFile);
+    formData.append('is_document_mode', state.isDocumentMode ? 'true' : 'false');
     formData.append('hf_token', elements.hfToken.value.trim());
     formData.append('whisper_model', elements.whisperModel.value);
-    formData.append('generate_minutes', elements.generateMinutes.checked);
+    formData.append('generate_minutes', elements.generateMinutes.checked ? 'true' : 'false');
 
     if (elements.generateMinutes.checked) {
         formData.append('ollama_token', elements.ollamaToken.value.trim());
@@ -313,9 +372,11 @@ elements.processBtn.addEventListener('click', async () => {
         if (elements.minutesTemplate.files[0]) {
             formData.append('minutes_template', elements.minutesTemplate.files[0]);
         }
+        if (elements.templateLibrary.value) {
+            formData.append('template_library', elements.templateLibrary.value);
+        }
     }
 
-    // Add additional notification emails
     if (additionalEmails.length > 0) {
         formData.append('additional_emails', JSON.stringify(additionalEmails));
     }
@@ -325,14 +386,9 @@ elements.processBtn.addEventListener('click', async () => {
         updateProcessButton();
         elements.processBtn.querySelector('.btn-text').style.display = 'none';
         elements.processBtn.querySelector('.btn-spinner').style.display = 'inline-block';
-        elements.processingStatus.style.display = 'flex'; // Show processing status
+        elements.processingStatus.style.display = 'flex';
 
-        // Upload file
-        const response = await fetch('/api/upload', {
-            method: 'POST',
-            body: formData
-        });
-
+        const response = await fetch('/api/upload', { method: 'POST', body: formData });
         const data = await response.json();
 
         if (!data.success) {
@@ -341,14 +397,12 @@ elements.processBtn.addEventListener('click', async () => {
             return;
         }
 
-        // Show queue position in the log
         if (data.queue_position <= 2) {
             addLog(window.i18n.queue_position_immediate, 'success');
         } else {
             addLog(window.i18n.queue_position_waiting.replace('{position}', data.queue_position));
         }
 
-        // Start listening to logs
         startLogStream();
 
     } catch (error) {
@@ -363,28 +417,22 @@ function resetProcessButton() {
     updateProcessButton();
     elements.processBtn.querySelector('.btn-text').style.display = 'inline';
     elements.processBtn.querySelector('.btn-spinner').style.display = 'none';
-    elements.processingStatus.style.display = 'none'; // Hide processing status
+    elements.processingStatus.style.display = 'none';
 }
 
 // ==================== LOG STREAMING ====================
 
 function startLogStream() {
-    // Close existing connection if any
-    if (state.eventSource) {
-        state.eventSource.close();
-    }
+    if (state.eventSource) state.eventSource.close();
 
-    // Create new EventSource for Server-Sent Events
     state.eventSource = new EventSource('/api/logs');
 
     state.eventSource.onmessage = (event) => {
         const data = JSON.parse(event.data);
-
         switch (data.type) {
             case 'log':
                 addLog(data.message);
                 break;
-
             case 'complete':
                 addLog('═'.repeat(50), 'success');
                 addLog(window.i18n.process_completed, 'success');
@@ -392,17 +440,14 @@ function startLogStream() {
                 resetProcessButton();
                 state.eventSource.close();
                 loadResults();
-                loadUserFiles(); // Refresh files list
+                loadUserFiles();
                 break;
-
             case 'error':
                 addLog(window.i18n.process_failed, 'error');
                 resetProcessButton();
                 state.eventSource.close();
                 break;
-
             case 'keepalive':
-                // Do nothing, just keep connection alive
                 break;
         }
     };
@@ -423,43 +468,32 @@ function clearLog() {
 function addLog(message, type = 'normal') {
     const logEntry = document.createElement('div');
     logEntry.className = 'log-entry';
+    if (type === 'error') logEntry.classList.add('error');
+    else if (type === 'success') logEntry.classList.add('success');
 
-    if (type === 'error') {
-        logEntry.classList.add('error');
-    } else if (type === 'success') {
-        logEntry.classList.add('success');
-    }
-
-    // Extract timestamp if present
     const timestampMatch = message.match(/^\[(\d{2}:\d{2}:\d{2})\]\s*(.+)$/);
 
     if (timestampMatch) {
         const timeSpan = document.createElement('span');
         timeSpan.className = 'log-time';
         timeSpan.textContent = `[${timestampMatch[1]}]`;
-
         const messageSpan = document.createElement('span');
         messageSpan.className = 'log-message';
         messageSpan.textContent = timestampMatch[2];
-
         logEntry.appendChild(timeSpan);
         logEntry.appendChild(messageSpan);
     } else {
         const timeSpan = document.createElement('span');
         timeSpan.className = 'log-time';
         timeSpan.textContent = '[--:--:--]';
-
         const messageSpan = document.createElement('span');
         messageSpan.className = 'log-message';
         messageSpan.textContent = message;
-
         logEntry.appendChild(timeSpan);
         logEntry.appendChild(messageSpan);
     }
 
     elements.logContainer.appendChild(logEntry);
-
-    // Auto-scroll to bottom
     elements.logContainer.scrollTop = elements.logContainer.scrollHeight;
 }
 
@@ -469,24 +503,15 @@ async function loadResults() {
     try {
         const response = await fetch('/api/results');
         const data = await response.json();
+        if (!data.success) { console.error('No results available'); return; }
 
-        if (!data.success) {
-            console.error('No results available');
-            return;
-        }
-
-        // Show results section
         elements.resultsSection.style.display = 'block';
-
-        // Clear previous results
         elements.resultsGrid.innerHTML = '';
 
-        // Add result cards
         data.files.forEach(file => {
             const card = createResultCard(file);
             elements.resultsGrid.appendChild(card);
         });
-
     } catch (error) {
         console.error('Error loading results:', error);
     }
@@ -495,16 +520,13 @@ async function loadResults() {
 function createResultCard(file) {
     const card = document.createElement('div');
     card.className = 'result-card';
-
     const icon = getFileIcon(file.type);
-
     card.innerHTML = `
         <div class="result-icon">${icon}</div>
         <div class="result-type">${file.type}</div>
         <div class="result-name">${file.name}</div>
         <a href="${file.url}" class="btn-download" download>${window.i18n.download}</a>
     `;
-
     return card;
 }
 
@@ -514,9 +536,10 @@ function getFileIcon(type) {
         'WAV Audio': '🎵',
         'Diarization CSV': '📊',
         'Transcription TXT': '📝',
-        'AI Minutes': '🤖'
+        'Raw Text': '📄',
+        'AI Minutes': '🤖',
+        'AI Minutes RTF': '📋'
     };
-
     return icons[type] || '📄';
 }
 
@@ -529,7 +552,6 @@ const addEmailBtn = document.getElementById('addEmailBtn');
 const emailsList = document.getElementById('notificationEmailsList');
 
 function renderAdditionalEmails() {
-    // Remove all extra email items (keep the owner item at index 0)
     const extras = emailsList.querySelectorAll('.notification-email-extra');
     extras.forEach(el => el.remove());
 
@@ -556,97 +578,43 @@ function renderAdditionalEmails() {
 addEmailBtn.addEventListener('click', () => {
     const value = emailInput.value.trim();
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-    if (!emailRegex.test(value)) {
-        alert(window.i18n.invalid_email);
-        return;
-    }
-
-    if (additionalEmails.includes(value)) {
-        alert(window.i18n.email_already_added);
-        return;
-    }
-
+    if (!emailRegex.test(value)) { alert(window.i18n.invalid_email); return; }
+    if (additionalEmails.includes(value)) { alert(window.i18n.email_already_added); return; }
     additionalEmails.push(value);
     emailInput.value = '';
     renderAdditionalEmails();
 });
 
 emailInput.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') {
-        e.preventDefault();
-        addEmailBtn.click();
-    }
+    if (e.key === 'Enter') { e.preventDefault(); addEmailBtn.click(); }
 });
 
 // ==================== INITIALIZATION ====================
 
-// Validate pre-loaded tokens on page load
 async function validatePreloadedTokens() {
-    // Validate HF token if present
     const hfTokenValue = elements.hfToken.value.trim();
-    if (hfTokenValue) {
-        try {
-            const response = await fetch('/api/validate-token', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({
-                    type: 'hf',
-                    value: hfTokenValue
-                })
-            });
-            const data = await response.json();
-            if (data.valid) {
-                elements.hfIndicator.textContent = '✓';
-                elements.hfIndicator.className = 'token-indicator valid';
-            } else {
-                elements.hfIndicator.textContent = '✗';
-                elements.hfIndicator.className = 'token-indicator invalid';
-            }
-        } catch (error) {
-            console.error('Error validating HF token:', error);
-        }
-    }
+    if (hfTokenValue) await validateHfToken(hfTokenValue);
 
-    // Validate Ollama token if present
     const ollamaTokenValue = elements.ollamaToken.value.trim();
     if (ollamaTokenValue) {
         try {
             const response = await fetch('/api/validate-token', {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({
-                    type: 'ollama',
-                    value: ollamaTokenValue
-                })
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ type: 'ollama', value: ollamaTokenValue })
             });
             const data = await response.json();
-            if (data.valid) {
-                elements.ollamaIndicator.textContent = '✓';
-                elements.ollamaIndicator.className = 'token-indicator valid';
-                // If token is valid, enable the checkbox
-                elements.generateMinutes.checked = false; // User can enable it manually
-            } else {
-                elements.ollamaIndicator.textContent = '✗';
-                elements.ollamaIndicator.className = 'token-indicator invalid';
-            }
+            elements.ollamaIndicator.textContent = data.valid ? '✓' : '✗';
+            elements.ollamaIndicator.className = 'token-indicator ' + (data.valid ? 'valid' : 'invalid');
         } catch (error) {
             console.error('Error validating Ollama token:', error);
         }
     }
 
-    // Update process button after validation
     updateProcessButton();
 }
 
-// Run validations on page load
 validatePreloadedTokens();
-loadUserFiles(); // Load files on startup
-
-// Update process button on page load
+loadUserFiles();
+loadTemplateLibrary();
 updateProcessButton();
-

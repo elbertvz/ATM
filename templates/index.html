@@ -50,8 +50,9 @@
                             <p class="drop-zone-text">{{ t('drag_drop') }}</p>
                             <p class="drop-zone-hint">{{ t('or_click') }}</p>
                             <p class="drop-zone-hint" style="margin-top: 5px; font-size: 0.8em;">{{ t('supported_formats') }}</p>
+                            <p class="drop-zone-hint" style="margin-top: 2px; font-size: 0.8em;">{{ t('supported_formats_docs') }}</p>
                         </div>
-                        <input type="file" id="fileInput" accept=".mp4,.avi,.mov,.mkv,.flv,.wmv,.webm,.wav,.mp3,.ogg,.flac,.m4a" hidden>
+                        <input type="file" id="fileInput" accept=".mp4,.avi,.mov,.mkv,.flv,.wmv,.webm,.wav,.mp3,.ogg,.flac,.m4a,.docx,.md,.txt,.rtf" hidden>
                     </div>
                     <div class="file-info" id="fileInfo" style="display: none;">
                         <span class="file-name" id="fileName"></span>
@@ -108,8 +109,23 @@
                         </div>
                     </div>
 
-                    <!-- Minutes Template -->
-                    <div class="form-group">
+                    <!-- Template Library -->
+                    <div class="form-group" id="templateLibraryGroup" style="grid-column: 1 / -1;">
+                        <label for="templateLibrary">{{ t('template_library_label') }}</label>
+                        <small class="form-hint">{{ t('template_library_hint') }}</small>
+                        <select id="templateLibrary" class="form-control" style="margin-top: 6px;" disabled>
+                            <option value="">{{ t('template_library_placeholder') }}</option>
+                        </select>
+                        <div id="templatePreviewToggle" style="display: none; margin-top: 8px;">
+                            <button type="button" id="togglePreviewBtn" class="btn btn-secondary btn-sm">{{ t('template_preview_show') }}</button>
+                            <div id="templatePreviewContainer" style="display: none; margin-top: 10px; border: 1px solid var(--border-color, #ddd); border-radius: 6px; padding: 16px 20px; max-height: 380px; overflow-y: auto; background: #fff; font-size: 0.9em; line-height: 1.5;">
+                                <div id="templatePreviewContent"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Custom Minutes Template -->
+                    <div class="form-group" style="grid-column: 1 / -1;">
                         <label for="minutesTemplate">{{ t('minutes_template_label') }}</label>
                         <input type="file" id="minutesTemplate" class="form-control" accept=".txt,.md" disabled>
                         <small class="form-hint">{{ t('minutes_template_hint') }}</small>
@@ -231,6 +247,7 @@
     </div>
 
     <!-- i18n translations for JavaScript -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
     <script>
         window.i18n = {
             invalid_file_format: "{{ t('invalid_file_format') }}",
@@ -241,7 +258,10 @@
             invalid_email: "{{ t('invalid_email') }}",
             email_already_added: "{{ t('email_already_added') }}",
             queue_position_immediate: "{{ t('queue_position_immediate') }}",
-            queue_position_waiting: "{{ t('queue_position_waiting') }}"
+            queue_position_waiting: "{{ t('queue_position_waiting') }}",
+            template_library_placeholder: "{{ t('template_library_placeholder') }}",
+            template_preview_show: "{{ t('template_preview_show') }}",
+            template_preview_hide: "{{ t('template_preview_hide') }}"
         };
     </script>
 

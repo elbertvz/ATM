@@ -101,6 +101,7 @@ within the processing layer and are not managed directly by this module.
 # %%
 # ======================================== IMPORTS & GLOBALS =========================================
 import os
+import re
 import sys
 import time
 import json
@@ -333,9 +334,34 @@ def allowed_file(filename):
     """
     ALLOWED_EXTENSIONS = {
         'mp4', 'avi', 'mov', 'mkv', 'flv', 'wmv', 'webm',  # Videos
-        'wav', 'mp3', 'ogg', 'flac', 'm4a'  # Audio
+        'wav', 'mp3', 'ogg', 'flac', 'm4a',                 # Audio
+        'docx', 'md', 'txt', 'rtf'                          # Documents
     }
     return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
+
+
+DOCUMENT_EXTENSIONS = {'docx', 'md', 'txt', 'rtf'}
+
+EMAIL_MAX_ATTACHMENT_BYTES = 20 * 1024 * 1024  # 20 MB
+
+
+def _get_result_file_type(filename: str) -> str:
+    fn = filename.lower()
+    if '_resultado.mp3' in fn:
+        return 'MP3 Audio'
+    if '_resultado.wav' in fn:
+        return 'WAV Audio'
+    if fn.endswith('.csv'):
+        return 'Diarization CSV'
+    if '_raw.txt' in fn:
+        return 'Raw Text'
+    if fn.endswith('.rtf'):
+        return 'AI Minutes RTF'
+    if '_minuta.txt' in fn:
+        return 'AI Minutes'
+    if fn.endswith('.txt'):
+        return 'Transcription TXT'
+    return 'File'
 
 # %%
 def validate_hf_token(token):
@@ -556,23 +582,30 @@ class UploadFile(Resource):
         if not allowed_file(file.filename):
             return {'success': False, 'error': i18n.t('err_invalid_format')}, 400
 
+        file_ext_raw = file.filename.rsplit('.', 1)[1].lower() if '.' in file.filename else ''
+        is_document_mode = file_ext_raw in DOCUMENT_EXTENSIONS
+
         hf_token = request.form.get('hf_token', '').strip()
         ollama_token = request.form.get('ollama_token', '').strip()
         whisper_model = request.form.get('whisper_model', 'base')
-        generate_minutes = request.form.get('generate_minutes') == 'true'
+        generate_minutes = True if is_document_mode else (request.form.get('generate_minutes') == 'true')
         ollama_model = request.form.get('ollama_model', 'qwen3-vl:235b')
+        template_library = request.form.get('template_library', '').strip()
         try:
             additional_emails = json.loads(request.form.get('additional_emails', '[]'))
             additional_emails = [e.strip() for e in additional_emails if isinstance(e, str) and e.strip()]
         except (ValueError, TypeError):
             additional_emails = []
 
-        is_valid, msg = validate_hf_token(hf_token)
-        if not is_valid:
-            return {'success': False, 'error': i18n.t('err_invalid_hf_token', msg)}, 400
+        # HF token only required for media processing
+        if not is_document_mode:
+            is_valid, msg = validate_hf_token(hf_token)
+            if not is_valid:
+                return {'success': False, 'error': i18n.t('err_invalid_hf_token', msg)}, 400
 
         try:
-            current_user.hf_token = hf_token
+            if hf_token:
+                current_user.hf_token = hf_token
             if ollama_token:
                 current_user.ollama_token = ollama_token
             db.session.commit()
@@ -593,7 +626,7 @@ class UploadFile(Resource):
         except Exception as e:
             return {'success': False, 'error': i18n.t('err_file_save_error', str(e))}, 500
 
-        # Save minutes template file if provided (needs username, timestamp, user_folder)
+        # Resolve minutes template: custom upload > library selection > none
         minutes_template_path = None
         template_file = request.files.get('minutes_template')
         if template_file and template_file.filename:
@@ -605,6 +638,10 @@ class UploadFile(Resource):
                     template_file.save(minutes_template_path)
                 except Exception:
                     minutes_template_path = None
+        elif template_library:
+            lib_path = os.path.join(TEMPLATE_DIR, template_library)
+            if os.path.exists(lib_path):
+                minutes_template_path = lib_path
 
         user_queue = get_user_log_queue(current_user.id)
         while not user_queue.empty():
@@ -616,11 +653,12 @@ class UploadFile(Resource):
         user_email = current_user.email
         user_locale = i18n.get_locale()
         user_id = current_user.id
+        host_url = request.host_url.rstrip('/')
 
         # Determine queue position before incrementing the counter
         queue_position = _increment_jobs()
 
-        def process_in_background(user_email, user_locale, user_id, filepath, original_filename, username, additional_emails, minutes_template_path):
+        def process_in_background(user_email, user_locale, user_id, filepath, original_filename, username, additional_emails, minutes_template_path, is_document_mode, host_url):
             try:
                 with processing_semaphore:
                     with app.app_context():
@@ -633,30 +671,65 @@ class UploadFile(Resource):
 
                     try:
                         start_time_total = time.time()
-                        processor = FlaskAudioProcessor(hf_token=hf_token, whisper_model=whisper_model, log_callback=lambda msg: user_queue.put(msg), locale=user_locale)
                         user_queue.put(f"[{datetime.now().strftime('%H:%M:%S')}] {i18n.t_raw('log_starting_process', user_locale)}")
                         user_queue.put(f"[{datetime.now().strftime('%H:%M:%S')}] User: {user_email}")
                         user_queue.put(f"[{datetime.now().strftime('%H:%M:%S')}] File: {original_filename}")
 
-                        file_ext = os.path.splitext(filepath)[1].lower()
+                        def minutes_log_callback(msg):
+                            if not msg.startswith('['):
+                                msg = f"[{datetime.now().strftime('%H:%M:%S')}] {msg}"
+                            user_queue.put(msg)
 
-                        if file_ext in ['.mp4', '.avi', '.mov', '.mkv', '.flv', '.wmv', '.webm']:
-                            result = processor.process_video(filepath)
+                        result = {}
+
+                        if is_document_mode:
+                            # Document pipeline: extract text -> Ollama -> RTF
+                            from core_logic import extract_text_from_document, generate_minutes_with_ollama, convert_minutes_to_rtf
+                            user_queue.put(f"[{datetime.now().strftime('%H:%M:%S')}] Processing document: {original_filename}")
+                            raw_txt_path = extract_text_from_document(filepath, log_callback=minutes_log_callback)
+                            result['raw_txt_file'] = raw_txt_path
+
+                            user_queue.put(f"[{datetime.now().strftime('%H:%M:%S')}] {i18n.t_raw('log_generating_minutes', user_locale)}")
+                            minuta_file = generate_minutes_with_ollama(
+                                transcript_file=raw_txt_path,
+                                ollama_token=ollama_token,
+                                model=ollama_model,
+                                log_callback=minutes_log_callback,
+                                template_file=minutes_template_path
+                            )
+                            result['minuta_file'] = minuta_file
+
+                            rtf_file = convert_minutes_to_rtf(minuta_file, log_callback=minutes_log_callback)
+                            if rtf_file:
+                                result['minuta_rtf_file'] = rtf_file
+
                         else:
-                            result = processor.process_audio(filepath)
+                            # Media pipeline: transcribe -> optionally Ollama
+                            processor = FlaskAudioProcessor(hf_token=hf_token, whisper_model=whisper_model, log_callback=lambda msg: user_queue.put(msg), locale=user_locale)
+                            file_ext = os.path.splitext(filepath)[1].lower()
+                            if file_ext in ['.mp4', '.avi', '.mov', '.mkv', '.flv', '.wmv', '.webm']:
+                                result = processor.process_video(filepath)
+                            else:
+                                result = processor.process_audio(filepath)
 
-                        if generate_minutes and ollama_token:
-                            try:
-                                user_queue.put(f"[{datetime.now().strftime('%H:%M:%S')}] {i18n.t_raw('log_generating_minutes', user_locale)}")
-                                from core_logic import generate_minutes_with_ollama
-                                def minutes_log_callback(msg):
-                                    if not msg.startswith('['): msg = f"[{datetime.now().strftime('%H:%M:%S')}] {msg}"
-                                    user_queue.put(msg)
+                            if generate_minutes and ollama_token:
+                                try:
+                                    from core_logic import generate_minutes_with_ollama, convert_minutes_to_rtf
+                                    user_queue.put(f"[{datetime.now().strftime('%H:%M:%S')}] {i18n.t_raw('log_generating_minutes', user_locale)}")
+                                    minuta_file = generate_minutes_with_ollama(
+                                        transcript_file=result['txt_file'],
+                                        ollama_token=ollama_token,
+                                        model=ollama_model,
+                                        log_callback=minutes_log_callback,
+                                        template_file=minutes_template_path
+                                    )
+                                    result['minuta_file'] = minuta_file
 
-                                minuta_file = generate_minutes_with_ollama(transcript_file=result['txt_file'], ollama_token=ollama_token, model=ollama_model, log_callback=minutes_log_callback, template_file=minutes_template_path)
-                                result['minuta_file'] = minuta_file
-                            except Exception as e:
-                                user_queue.put(f"[{datetime.now().strftime('%H:%M:%S')}] {i18n.t_raw('log_minutes_error', user_locale, str(e))}")
+                                    rtf_file = convert_minutes_to_rtf(minuta_file, log_callback=minutes_log_callback)
+                                    if rtf_file:
+                                        result['minuta_rtf_file'] = rtf_file
+                                except Exception as e:
+                                    user_queue.put(f"[{datetime.now().strftime('%H:%M:%S')}] {i18n.t_raw('log_minutes_error', user_locale, str(e))}")
 
                         duration = time.time() - start_time_total
                         user_queue.put("__PROCESSING_COMPLETE__")
@@ -672,17 +745,25 @@ class UploadFile(Resource):
 
                         # Build attachment list for the completion email
                         email_attachments = []
-                        txt_file = result.get('txt_file')
-                        if txt_file and os.path.exists(txt_file):
-                            email_attachments.append((os.path.basename(txt_file), txt_file))
-
-                        minuta_file = result.get('minuta_file')
-                        if minuta_file and os.path.exists(minuta_file):
-                            email_attachments.append((os.path.basename(minuta_file), minuta_file))
+                        for key in ('raw_txt_file', 'txt_file', 'minuta_file', 'minuta_rtf_file'):
+                            fpath = result.get(key)
+                            if fpath and os.path.exists(fpath):
+                                email_attachments.append((os.path.basename(fpath), fpath))
 
                         subject = i18n.t_raw('email_process_complete_subject', user_locale, filename=original_filename)
-                        html_body = i18n.t_raw('email_process_complete_body', user_locale, filename=original_filename, results_section='')
-                        send_email(user_email, subject, html_body, cc=additional_emails, attachments=email_attachments)
+
+                        total_size = sum(os.path.getsize(p) for _, p in email_attachments if os.path.exists(p))
+                        if total_size > EMAIL_MAX_ATTACHMENT_BYTES:
+                            links_html = ''.join(
+                                f'<li><a href="{host_url}/api/download/{name}">{name}</a></li>'
+                                for name, _ in email_attachments
+                            )
+                            results_section = f'<p>Files available for download (total size exceeds 20 MB):</p><ul>{links_html}</ul>'
+                            html_body = i18n.t_raw('email_process_complete_body', user_locale, filename=original_filename, results_section=results_section)
+                            send_email(user_email, subject, html_body, cc=additional_emails)
+                        else:
+                            html_body = i18n.t_raw('email_process_complete_body', user_locale, filename=original_filename, results_section='')
+                            send_email(user_email, subject, html_body, cc=additional_emails, attachments=email_attachments)
 
                     except Exception as e:
                         user_queue.put(f"[{datetime.now().strftime('%H:%M:%S')}] ERROR: {str(e)}")
@@ -701,7 +782,7 @@ class UploadFile(Resource):
             finally:
                 _decrement_jobs()
 
-        thread = threading.Thread(target=process_in_background, args=(user_email, user_locale, user_id, filepath, original_filename, username, additional_emails, minutes_template_path), daemon=True)
+        thread = threading.Thread(target=process_in_background, args=(user_email, user_locale, user_id, filepath, original_filename, username, additional_emails, minutes_template_path, is_document_mode, host_url), daemon=True)
         thread.start()
 
         # Determine if job starts immediately or waits in queue
@@ -827,6 +908,84 @@ class GetHistory(Resource):
             })
 
         return {'success': True, 'data': history}, 200
+
+
+# Get Results Endpoint
+@ns_processing.route('/results')
+class GetResults(Resource):
+    @login_required
+    def get(self):
+        """Return result files from the most recent completed job for the current user"""
+        job = Job.query.filter_by(
+            user_id=current_user.id, status='completed'
+        ).order_by(Job.created_at.desc()).first()
+
+        if not job or not job.result_files:
+            return {'success': False, 'error': 'No results available'}, 404
+
+        username = current_user.email.split('@')[0]
+        user_folder = os.path.join(app.config['UPLOAD_FOLDER'], username)
+        filenames = json.loads(job.result_files)
+
+        files = []
+        for filename in filenames:
+            filepath = os.path.join(user_folder, filename)
+            if os.path.exists(filepath):
+                files.append({
+                    'name': filename,
+                    'type': _get_result_file_type(filename),
+                    'url': f'/api/download/{filename}'
+                })
+
+        return {'success': True, 'files': files}, 200
+
+
+# Template Library Endpoints
+TEMPLATE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'minute_templates')
+
+@ns_processing.route('/templates')
+class ListTemplates(Resource):
+    def get(self):
+        """List available minute templates from the minute_templates directory"""
+        import re
+        templates = []
+        if not os.path.exists(TEMPLATE_DIR):
+            return {'success': True, 'templates': []}, 200
+
+        for fname in sorted(os.listdir(TEMPLATE_DIR)):
+            if not fname.endswith('.md') or fname == 'README.md':
+                continue
+            fpath = os.path.join(TEMPLATE_DIR, fname)
+            try:
+                with open(fpath, 'r', encoding='utf-8') as f:
+                    content = f.read()
+                match = re.search(r'^template:\s*(.+)$', content, re.MULTILINE)
+                name = match.group(1).strip() if match else fname.replace('_', ' ').replace('.md', '').title()
+                templates.append({'file': fname, 'name': name})
+            except Exception:
+                continue
+
+        return {'success': True, 'templates': templates}, 200
+
+
+@ns_processing.route('/templates/<path:filename>')
+class GetTemplate(Resource):
+    def get(self, filename):
+        """Return the raw content of a single template file"""
+        if '..' in filename or filename.startswith('/'):
+            return {'success': False, 'error': 'Invalid filename'}, 400
+        fpath = os.path.join(TEMPLATE_DIR, filename)
+        if not os.path.exists(fpath):
+            return {'success': False, 'error': 'Template not found'}, 404
+        try:
+            with open(fpath, 'r', encoding='utf-8') as f:
+                content = f.read()
+            # Strip YAML frontmatter before sending to the browser
+            content = re.sub(r'^---\n.*?\n---\n', '', content, flags=re.DOTALL)
+            return {'success': True, 'content': content}, 200
+        except Exception as e:
+            return {'success': False, 'error': str(e)}, 500
+
 
 # %%
 # ============================================== ROUTES ==============================================
