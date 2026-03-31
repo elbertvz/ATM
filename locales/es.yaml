@@ -112,7 +112,7 @@ email_process_started_body: "<h3>Tu archivo está siendo procesado</h3><p>Hola,<
 email_queue_immediate: "El procesamiento comenzará de inmediato."
 email_queue_waiting: "Estás en la posición <strong>{position}</strong> de la cola de procesamiento. El proceso comenzará en cuanto haya un espacio disponible."
 email_process_complete_subject: "Proceso completado: {filename}"
-email_process_complete_body: "<h3>Tu transcripción está lista</h3><p>Hola,</p><p>El procesamiento de <strong>{filename}</strong> se completó exitosamente.</p><p>Tus resultados están adjuntos a este correo. Los archivos también estarán disponibles en la aplicación durante las próximas 6 horas.</p><p>Gracias por usar Audio to Minutes.</p>"
+email_process_complete_body: "<h3>Tu transcripción está lista</h3><p>Hola,</p><p>El procesamiento de <strong>{filename}</strong> se completó exitosamente.</p><p>Tus resultados están adjuntos a este correo. <strong>Los archivos también estarán disponibles en la aplicación durante las próximas 6 horas</strong>.</p><p>Gracias por usar Audio to Minutes.</p>"
 email_process_failed_subject: "Proceso fallido: {filename}"
 email_process_failed_body: "<h3>El proceso falló</h3><p>Hola,</p><p>Ocurrió un error al procesar <strong>{filename}</strong>.</p><p><strong>Error:</strong> {error}</p><p>Por favor intenta de nuevo o contacta soporte.</p><p>Gracias por usar Audio to Minutes.</p>"
 
