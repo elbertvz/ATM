@@ -287,7 +287,7 @@ def convert_minutes_to_rtf(
 
     rtf_path = minuta_txt_path.replace('.txt', '.rtf')
     try:
-        pypandoc.convert_file(minuta_txt_path, 'rtf', outputfile=rtf_path)
+        pypandoc.convert_file(minuta_txt_path, 'rtf', outputfile=rtf_path, format='markdown')
         if log_callback:
             log_callback(f"RTF minutes saved to: {os.path.basename(rtf_path)}")
         return rtf_path
