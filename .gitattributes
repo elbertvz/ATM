@@ -1,2 +1,6 @@
 codecs/ffmpeg_windows/ffmpeg-master-latest-win64-gpl-shared/bin/avcodec-62.dll filter=lfs diff=lfs merge=lfs -text
 *.dll filter=lfs diff=lfs merge=lfs -text
+_gitignore/Video.mp4 filter=lfs diff=lfs merge=lfs -text
+*.mp4 filter=lfs diff=lfs merge=lfs -text
+*.mov filter=lfs diff=lfs merge=lfs -text
+Video.mp4 filter=lfs diff=lfs merge=lfs -text

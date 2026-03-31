@@ -151,3 +151,9 @@ AGENTS.md
 CLAUDE.md
 GEMINI.md
 audio_to_minutes.log
+
+*.mp4
+*.mov
+*.avi
+_gitignore/
+Video/
