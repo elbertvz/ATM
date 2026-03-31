@@ -129,6 +129,24 @@ from i18n_manager import i18n
 from core_logic import load_token_from_env, load_ollama_token_from_env, save_tokens_to_env
 
 # %%
+# ===================================== PANDOC INITIALIZATION ========================================
+# In Docker (Ubuntu): pandoc is installed via apt-get in the Dockerfile — get_pandoc_version() succeeds,
+# no download occurs.
+# In Windows dev (no system pandoc): download_pandoc() fetches the binary once to %LOCALAPPDATA%\pypandoc\
+# and reuses it on every subsequent startup. App starts normally even if this fails.
+try:
+    import pypandoc
+    pypandoc.get_pandoc_version()
+except OSError:
+    try:
+        pypandoc.download_pandoc()
+        print(f"[startup] Pandoc downloaded successfully: v{pypandoc.get_pandoc_version()}")
+    except Exception as e:
+        print(f"[startup] Warning: Pandoc unavailable — RTF output will be skipped. ({e})")
+except Exception:
+    pass
+
+# %%
 # ===================================== FLASK APP CONFIGURATION ======================================
 # %%
 app = Flask(__name__)
