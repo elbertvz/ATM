@@ -51,14 +51,16 @@ Microsoft deshabilitó por defecto la autenticación básica (usuario + contrase
 
 ### 2.1 App Registration (Azure AD)
 
-IT debe tener o crear un **App Registration** en Azure AD (Entra ID) con los siguientes datos (ya presentes en `.env`):
+IT confirmó el **App Registration** en Azure AD (Entra ID). Datos provistos por IT el 2026-04-01:
 
-| Campo | Valor en `.env` |
+| Campo | Valor |
 |---|---|
 | Tenant ID | `a37df560-abb8-41d4-a583-7f6164189cfa` |
 | Client ID (Application ID) | `a8bf2818-8d21-40c4-8a28-28036db41dd5` |
-| Client Secret | `~ag8Q~fXhywhZa8w7EZyxaNQW48zzvd1izVCOcJK` |
+| Client Secret (**nuevo**) | `Ro48Q~qmqexR2ISvc~lg..yuIT9JGTCMKo6eYc~B` |
 | Sender mailbox | `tools-infinitecr@finplatechcr.com` |
+
+> **El Client Secret cambió.** El `.env` tiene el valor anterior (`~ag8Q~...`) — debe actualizarse con el nuevo (`Ro48Q~...`) antes de cualquier prueba. El App Registration ya existe y está confirmado por IT.
 
 ### 2.2 Permisos de Microsoft Graph requeridos
 
@@ -93,13 +95,38 @@ New-ApplicationAccessPolicy `
 
 Esto es opcional pero recomendado. Sin esta política, la app podría (si fuera comprometida) enviar como cualquier empleado.
 
+### 2.3b Datos SMTP provistos por IT (y por qué NO los usamos)
+
+IT también compartió datos de SMTP:
+
+| Campo | Valor |
+|---|---|
+| Servidor | `smtp.office365.com` |
+| Puerto | `587` |
+| Cifrado | STARTTLS |
+
+**¿Por qué no usarlos?**
+
+Existen dos formas de autenticarse contra `smtp.office365.com:587`:
+
+| Método | ¿Funciona? | Requerimiento |
+|---|---|---|
+| Basic Auth (usuario + contraseña) | **No** — deshabilitado en el tenant | Nada adicional |
+| OAuth2 / Modern Auth | **Sí** — pero complejo | Token OAuth2 + librería compatible |
+
+Flask-Mail **no soporta OAuth2 en SMTP** — solo Basic Auth. Para usar `smtp.office365.com` con OAuth2 habría que cambiar de librería (por ejemplo, `exchangelib` o implementar manualmente el flujo SMTP+XOAUTH2), lo que es significativamente más complejo.
+
+La **Graph API con las mismas credenciales Azure** (`client_id` + `client_secret` + `tenant_id`) logra exactamente lo mismo — enviar correo desde `tools-infinitecr@finplatechcr.com` — con una llamada HTTP simple y sin cambiar la librería de envío. Es la ruta correcta.
+
+> En resumen: los datos SMTP los guarda IT por si se necesitan en otra herramienta. Para esta app, **Graph API es la solución**.
+
 ### 2.4 Verificación por parte de IT
 
-Pedir a IT que confirme:
-- [ ] App Registration existe con Client ID = `a8bf2818-8d21-40c4-8a28-28036db41dd5`
-- [ ] El Client Secret sigue vigente (los secrets tienen fecha de expiración en Azure)
-- [ ] El permiso `Mail.Send` (Application) tiene **Admin consent** = ✅ Granted
-- [ ] El buzón `tools-infinitecr@finplatechcr.com` es una cuenta activa de Exchange Online (no solo Azure AD — debe tener licencia de Exchange)
+Estado tras comunicación con IT el 2026-04-01:
+- [x] App Registration existe con Client ID = `a8bf2818-8d21-40c4-8a28-28036db41dd5` ✅ confirmado
+- [x] Client Secret nuevo provisto (`Ro48Q~...`) — actualizar `.env` antes de probar
+- [ ] El permiso `Mail.Send` (Application) tiene **Admin consent** = pendiente confirmar
+- [ ] El buzón `tools-infinitecr@finplatechcr.com` es una cuenta activa de Exchange Online (no solo Azure AD — debe tener licencia de Exchange) — pendiente confirmar
 - [ ] (Opcional) La Application Access Policy fue configurada
 
 ---
@@ -153,7 +180,7 @@ Son variables distintas pero el `.env` comentado ya tiene `MAIL_SENDER_ADDRESS`.
 # DESPUÉS (dejar activo):
 AZURE_TENANT_ID=a37df560-abb8-41d4-a583-7f6164189cfa
 AZURE_CLIENT_ID=a8bf2818-8d21-40c4-8a28-28036db41dd5
-AZURE_CLIENT_SECRET=~ag8Q~fXhywhZa8w7EZyxaNQW48zzvd1izVCOcJK
+AZURE_CLIENT_SECRET=Ro48Q~qmqexR2ISvc~lg..yuIT9JGTCMKo6eYc~B
 MAIL_SENDER_ADDRESS=tools-infinitecr@finplatechcr.com
 MAIL_DEFAULT_SENDER=tools-infinitecr@finplatechcr.com
 ```
