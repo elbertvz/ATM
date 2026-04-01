@@ -1302,6 +1302,23 @@ def confirm_user_cli(email):
     db.session.commit()
     click.echo(f"Account confirmed for {email}. User can now log in.")
 
+@app.cli.command('cleanup')
+@click.option('--max-age', default=0, help='Delete files older than N hours. Default: 0 (delete all).')
+def cleanup_cli(max_age):
+    """Manually trigger upload folder cleanup.
+
+    Usage:\n
+        flask cleanup              # delete all files\n
+        flask cleanup --max-age 6  # delete files older than 6 hours
+    """
+    folder = app.config['UPLOAD_FOLDER']
+    click.echo(f"Upload folder : {folder}")
+    click.echo(f"Max age (hrs) : {max_age if max_age > 0 else 'all files'}")
+    click.echo("Running cleanup...")
+    cleanup_uploads(folder, max_age_hours=max_age)
+    click.echo("Done.")
+
+    
 # Register the API Blueprint (must be after all endpoints are defined)
 app.register_blueprint(api_bp)
 
