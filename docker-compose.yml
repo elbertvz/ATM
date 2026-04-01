@@ -10,11 +10,10 @@ services:
     environment:
       - FLASK_APP=app.py
       - FLASK_ENV=production
-      - MAIL_SERVER=${MAIL_SERVER}
-      - MAIL_PORT=${MAIL_PORT}
-      - MAIL_USE_TLS=${MAIL_USE_TLS}
-      - MAIL_USERNAME=${MAIL_USERNAME}
-      - MAIL_PASSWORD=${MAIL_PASSWORD}
+      - AZURE_TENANT_ID=${AZURE_TENANT_ID}
+      - AZURE_CLIENT_ID=${AZURE_CLIENT_ID}
+      - AZURE_CLIENT_SECRET=${AZURE_CLIENT_SECRET}
+      - MAIL_SENDER_ADDRESS=${MAIL_SENDER_ADDRESS}
       - MAIL_DEFAULT_SENDER=${MAIL_DEFAULT_SENDER}
       # Aquí puedes añadir tus tokens si prefieres no usar el archivo .env
       # - HUGGINGFACE_TOKEN=${HUGGINGFACE_TOKEN}

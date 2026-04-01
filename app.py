@@ -129,7 +129,7 @@ from i18n_manager import i18n
 from core_logic import load_token_from_env, load_ollama_token_from_env, save_tokens_to_env
 
 ## Graph API email (replaces Flask-Mail for Office365 tenants)
-#from email_graph import send_email_graph as _graph_send
+from email_graph import send_email_graph as _graph_send
 
 # %%
 # ===================================== PANDOC INITIALIZATION ========================================
@@ -243,7 +243,7 @@ api_bp = Blueprint('api', __name__, url_prefix='/api')
 # ========================================= HELPER FUNCTIONS =========================================
 # %%
 def send_email(to, subject, template, cc=None, attachments=None):
-    """Send email in a background thread to avoid blocking the UI.
+    """Send email via Microsoft Graph API in a background thread.
 
     Args:
         to: Primary recipient email (string).
@@ -252,34 +252,19 @@ def send_email(to, subject, template, cc=None, attachments=None):
         cc: Optional list of additional recipient emails.
         attachments: Optional list of (display_filename, file_path) tuples to attach.
     """
-    recipients = [to]
-    if cc:
-        recipients.extend([e for e in cc if e and e != to])
+    def _send_async():
+        try:
+            _graph_send(
+                to=to,
+                subject=subject,
+                html_body=template,
+                cc=cc or [],
+                attachments=attachments or [],
+            )
+        except Exception as e:
+            print(f"Error sending email via Graph API: {e}")
 
-    msg = Message(
-        subject,
-        recipients=recipients,
-        html=template,
-        sender=app.config['MAIL_DEFAULT_SENDER']
-    )
-
-    if attachments:
-        for display_name, file_path in attachments:
-            try:
-                with open(file_path, 'rb') as f:
-                    msg.attach(display_name, 'text/plain', f.read())
-            except Exception as e:
-                print(f"Warning: could not attach {display_name}: {e}")
-
-    # Threading is needed because SMTP can be slow
-    def _send_async(app, msg):
-        with app.app_context():
-            try:
-                mail.send(msg)
-            except Exception as e:
-                print(f"Error sending email: {e}")
-
-    threading.Thread(target=_send_async, args=(app, msg)).start()
+    threading.Thread(target=_send_async, daemon=True).start()
 
 def cleanup_uploads(upload_folder: str, max_age_hours: int = 6): # EVZ TIME INTERVAL {Max age of files in hours}
     """
@@ -1255,6 +1240,43 @@ def test_email_cli(to):
             sender=sender
         )
         mail.send(msg)
+        click.echo("Email sent successfully.")
+    except Exception as e:
+        click.echo(f"ERROR sending email: {e}", err=True)
+        raise SystemExit(1)
+
+
+@app.cli.command('test-email-graph')
+@click.argument('to')
+def test_email_graph_cli(to):
+    """Send a test email via Microsoft Graph API to verify OAuth2 configuration.
+
+    Usage:\n
+        flask test-email-graph recipient@example.com
+    """
+    tenant_id = os.getenv('AZURE_TENANT_ID', 'NOT SET')
+    client_id = os.getenv('AZURE_CLIENT_ID', 'NOT SET')
+    sender    = os.getenv('MAIL_SENDER_ADDRESS', 'NOT SET')
+    secret_ok = 'SET' if os.getenv('AZURE_CLIENT_SECRET') else 'NOT SET'
+
+    click.echo(f"Tenant ID   : {tenant_id}")
+    click.echo(f"Client ID   : {client_id}")
+    click.echo(f"Sender      : {sender}")
+    click.echo(f"Secret      : {secret_ok}")
+    click.echo(f"To          : {to}")
+    click.echo("Sending via Graph API...")
+
+    try:
+        from email_graph import send_email_graph
+        send_email_graph(
+            to=to,
+            subject="[ATM] Test email — Graph API OK",
+            html_body=(
+                "<h2>Audio-to-Minutes — Graph API Test</h2>"
+                "<p>Si recibes este correo, la configuración de Microsoft Graph API funciona correctamente.</p>"
+                f"<p><small>Tenant: {tenant_id} | Sender: {sender}</small></p>"
+            ),
+        )
         click.echo("Email sent successfully.")
     except Exception as e:
         click.echo(f"ERROR sending email: {e}", err=True)
