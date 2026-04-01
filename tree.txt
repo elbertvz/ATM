@@ -22,9 +22,9 @@ C:.
 ¦   flask_processor.py
 ¦   GEMINI.md
 ¦   i18n_manager.py
-¦   minute_template.md
 ¦   models.py
 ¦   notas.txt
+¦   pandoc-3.9.0.2-windows-x86_64.msi
 ¦   plan.md
 ¦   README.md
 ¦   requirements.txt
@@ -60,6 +60,7 @@ C:.
 ¦   ¦       ¦   a1_coverage.pth
 ¦   ¦       ¦   decorator.py
 ¦   ¦       ¦   distutils-precedence.pth
+¦   ¦       ¦   git_filter_repo.py
 ¦   ¦       ¦   isympy.py
 ¦   ¦       ¦   py.py
 ¦   ¦       ¦   pylab.py
@@ -1805,6 +1806,286 @@ C:.
 ¦   ¦       ¦   +---licenses
 ¦   ¦       ¦           LICENSE
 ¦   ¦       ¦           
+¦   ¦       +---docx
+¦   ¦       ¦   ¦   api.py
+¦   ¦       ¦   ¦   blkcntnr.py
+¦   ¦       ¦   ¦   comments.py
+¦   ¦       ¦   ¦   document.py
+¦   ¦       ¦   ¦   exceptions.py
+¦   ¦       ¦   ¦   package.py
+¦   ¦       ¦   ¦   py.typed
+¦   ¦       ¦   ¦   section.py
+¦   ¦       ¦   ¦   settings.py
+¦   ¦       ¦   ¦   shape.py
+¦   ¦       ¦   ¦   shared.py
+¦   ¦       ¦   ¦   table.py
+¦   ¦       ¦   ¦   types.py
+¦   ¦       ¦   ¦   __init__.py
+¦   ¦       ¦   ¦   
+¦   ¦       ¦   +---dml
+¦   ¦       ¦   ¦   ¦   color.py
+¦   ¦       ¦   ¦   ¦   __init__.py
+¦   ¦       ¦   ¦   ¦   
+¦   ¦       ¦   ¦   +---__pycache__
+¦   ¦       ¦   ¦           color.cpython-313.pyc
+¦   ¦       ¦   ¦           __init__.cpython-313.pyc
+¦   ¦       ¦   ¦           
+¦   ¦       ¦   +---drawing
+¦   ¦       ¦   ¦   ¦   __init__.py
+¦   ¦       ¦   ¦   ¦   
+¦   ¦       ¦   ¦   +---__pycache__
+¦   ¦       ¦   ¦           __init__.cpython-313.pyc
+¦   ¦       ¦   ¦           
+¦   ¦       ¦   +---enum
+¦   ¦       ¦   ¦   ¦   base.py
+¦   ¦       ¦   ¦   ¦   dml.py
+¦   ¦       ¦   ¦   ¦   section.py
+¦   ¦       ¦   ¦   ¦   shape.py
+¦   ¦       ¦   ¦   ¦   style.py
+¦   ¦       ¦   ¦   ¦   table.py
+¦   ¦       ¦   ¦   ¦   text.py
+¦   ¦       ¦   ¦   ¦   __init__.py
+¦   ¦       ¦   ¦   ¦   
+¦   ¦       ¦   ¦   +---__pycache__
+¦   ¦       ¦   ¦           base.cpython-313.pyc
+¦   ¦       ¦   ¦           dml.cpython-313.pyc
+¦   ¦       ¦   ¦           section.cpython-313.pyc
+¦   ¦       ¦   ¦           shape.cpython-313.pyc
+¦   ¦       ¦   ¦           style.cpython-313.pyc
+¦   ¦       ¦   ¦           table.cpython-313.pyc
+¦   ¦       ¦   ¦           text.cpython-313.pyc
+¦   ¦       ¦   ¦           __init__.cpython-313.pyc
+¦   ¦       ¦   ¦           
+¦   ¦       ¦   +---image
+¦   ¦       ¦   ¦   ¦   bmp.py
+¦   ¦       ¦   ¦   ¦   constants.py
+¦   ¦       ¦   ¦   ¦   exceptions.py
+¦   ¦       ¦   ¦   ¦   gif.py
+¦   ¦       ¦   ¦   ¦   helpers.py
+¦   ¦       ¦   ¦   ¦   image.py
+¦   ¦       ¦   ¦   ¦   jpeg.py
+¦   ¦       ¦   ¦   ¦   png.py
+¦   ¦       ¦   ¦   ¦   tiff.py
+¦   ¦       ¦   ¦   ¦   __init__.py
+¦   ¦       ¦   ¦   ¦   
+¦   ¦       ¦   ¦   +---__pycache__
+¦   ¦       ¦   ¦           bmp.cpython-313.pyc
+¦   ¦       ¦   ¦           constants.cpython-313.pyc
+¦   ¦       ¦   ¦           exceptions.cpython-313.pyc
+¦   ¦       ¦   ¦           gif.cpython-313.pyc
+¦   ¦       ¦   ¦           helpers.cpython-313.pyc
+¦   ¦       ¦   ¦           image.cpython-313.pyc
+¦   ¦       ¦   ¦           jpeg.cpython-313.pyc
+¦   ¦       ¦   ¦           png.cpython-313.pyc
+¦   ¦       ¦   ¦           tiff.cpython-313.pyc
+¦   ¦       ¦   ¦           __init__.cpython-313.pyc
+¦   ¦       ¦   ¦           
+¦   ¦       ¦   +---opc
+¦   ¦       ¦   ¦   ¦   constants.py
+¦   ¦       ¦   ¦   ¦   coreprops.py
+¦   ¦       ¦   ¦   ¦   exceptions.py
+¦   ¦       ¦   ¦   ¦   oxml.py
+¦   ¦       ¦   ¦   ¦   package.py
+¦   ¦       ¦   ¦   ¦   packuri.py
+¦   ¦       ¦   ¦   ¦   part.py
+¦   ¦       ¦   ¦   ¦   phys_pkg.py
+¦   ¦       ¦   ¦   ¦   pkgreader.py
+¦   ¦       ¦   ¦   ¦   pkgwriter.py
+¦   ¦       ¦   ¦   ¦   rel.py
+¦   ¦       ¦   ¦   ¦   shared.py
+¦   ¦       ¦   ¦   ¦   spec.py
+¦   ¦       ¦   ¦   ¦   __init__.py
+¦   ¦       ¦   ¦   ¦   
+¦   ¦       ¦   ¦   +---parts
+¦   ¦       ¦   ¦   ¦   ¦   coreprops.py
+¦   ¦       ¦   ¦   ¦   ¦   __init__.py
+¦   ¦       ¦   ¦   ¦   ¦   
+¦   ¦       ¦   ¦   ¦   +---__pycache__
+¦   ¦       ¦   ¦   ¦           coreprops.cpython-313.pyc
+¦   ¦       ¦   ¦   ¦           __init__.cpython-313.pyc
+¦   ¦       ¦   ¦   ¦           
+¦   ¦       ¦   ¦   +---__pycache__
+¦   ¦       ¦   ¦           constants.cpython-313.pyc
+¦   ¦       ¦   ¦           coreprops.cpython-313.pyc
+¦   ¦       ¦   ¦           exceptions.cpython-313.pyc
+¦   ¦       ¦   ¦           oxml.cpython-313.pyc
+¦   ¦       ¦   ¦           package.cpython-313.pyc
+¦   ¦       ¦   ¦           packuri.cpython-313.pyc
+¦   ¦       ¦   ¦           part.cpython-313.pyc
+¦   ¦       ¦   ¦           phys_pkg.cpython-313.pyc
+¦   ¦       ¦   ¦           pkgreader.cpython-313.pyc
+¦   ¦       ¦   ¦           pkgwriter.cpython-313.pyc
+¦   ¦       ¦   ¦           rel.cpython-313.pyc
+¦   ¦       ¦   ¦           shared.cpython-313.pyc
+¦   ¦       ¦   ¦           spec.cpython-313.pyc
+¦   ¦       ¦   ¦           __init__.cpython-313.pyc
+¦   ¦       ¦   ¦           
+¦   ¦       ¦   +---oxml
+¦   ¦       ¦   ¦   ¦   comments.py
+¦   ¦       ¦   ¦   ¦   coreprops.py
+¦   ¦       ¦   ¦   ¦   document.py
+¦   ¦       ¦   ¦   ¦   drawing.py
+¦   ¦       ¦   ¦   ¦   exceptions.py
+¦   ¦       ¦   ¦   ¦   ns.py
+¦   ¦       ¦   ¦   ¦   numbering.py
+¦   ¦       ¦   ¦   ¦   parser.py
+¦   ¦       ¦   ¦   ¦   section.py
+¦   ¦       ¦   ¦   ¦   settings.py
+¦   ¦       ¦   ¦   ¦   shape.py
+¦   ¦       ¦   ¦   ¦   shared.py
+¦   ¦       ¦   ¦   ¦   simpletypes.py
+¦   ¦       ¦   ¦   ¦   styles.py
+¦   ¦       ¦   ¦   ¦   table.py
+¦   ¦       ¦   ¦   ¦   xmlchemy.py
+¦   ¦       ¦   ¦   ¦   __init__.py
+¦   ¦       ¦   ¦   ¦   
+¦   ¦       ¦   ¦   +---text
+¦   ¦       ¦   ¦   ¦   ¦   font.py
+¦   ¦       ¦   ¦   ¦   ¦   hyperlink.py
+¦   ¦       ¦   ¦   ¦   ¦   pagebreak.py
+¦   ¦       ¦   ¦   ¦   ¦   paragraph.py
+¦   ¦       ¦   ¦   ¦   ¦   parfmt.py
+¦   ¦       ¦   ¦   ¦   ¦   run.py
+¦   ¦       ¦   ¦   ¦   ¦   __init__.py
+¦   ¦       ¦   ¦   ¦   ¦   
+¦   ¦       ¦   ¦   ¦   +---__pycache__
+¦   ¦       ¦   ¦   ¦           font.cpython-313.pyc
+¦   ¦       ¦   ¦   ¦           hyperlink.cpython-313.pyc
+¦   ¦       ¦   ¦   ¦           pagebreak.cpython-313.pyc
+¦   ¦       ¦   ¦   ¦           paragraph.cpython-313.pyc
+¦   ¦       ¦   ¦   ¦           parfmt.cpython-313.pyc
+¦   ¦       ¦   ¦   ¦           run.cpython-313.pyc
+¦   ¦       ¦   ¦   ¦           __init__.cpython-313.pyc
+¦   ¦       ¦   ¦   ¦           
+¦   ¦       ¦   ¦   +---__pycache__
+¦   ¦       ¦   ¦           comments.cpython-313.pyc
+¦   ¦       ¦   ¦           coreprops.cpython-313.pyc
+¦   ¦       ¦   ¦           document.cpython-313.pyc
+¦   ¦       ¦   ¦           drawing.cpython-313.pyc
+¦   ¦       ¦   ¦           exceptions.cpython-313.pyc
+¦   ¦       ¦   ¦           ns.cpython-313.pyc
+¦   ¦       ¦   ¦           numbering.cpython-313.pyc
+¦   ¦       ¦   ¦           parser.cpython-313.pyc
+¦   ¦       ¦   ¦           section.cpython-313.pyc
+¦   ¦       ¦   ¦           settings.cpython-313.pyc
+¦   ¦       ¦   ¦           shape.cpython-313.pyc
+¦   ¦       ¦   ¦           shared.cpython-313.pyc
+¦   ¦       ¦   ¦           simpletypes.cpython-313.pyc
+¦   ¦       ¦   ¦           styles.cpython-313.pyc
+¦   ¦       ¦   ¦           table.cpython-313.pyc
+¦   ¦       ¦   ¦           xmlchemy.cpython-313.pyc
+¦   ¦       ¦   ¦           __init__.cpython-313.pyc
+¦   ¦       ¦   ¦           
+¦   ¦       ¦   +---parts
+¦   ¦       ¦   ¦   ¦   comments.py
+¦   ¦       ¦   ¦   ¦   document.py
+¦   ¦       ¦   ¦   ¦   hdrftr.py
+¦   ¦       ¦   ¦   ¦   image.py
+¦   ¦       ¦   ¦   ¦   numbering.py
+¦   ¦       ¦   ¦   ¦   settings.py
+¦   ¦       ¦   ¦   ¦   story.py
+¦   ¦       ¦   ¦   ¦   styles.py
+¦   ¦       ¦   ¦   ¦   __init__.py
+¦   ¦       ¦   ¦   ¦   
+¦   ¦       ¦   ¦   +---__pycache__
+¦   ¦       ¦   ¦           comments.cpython-313.pyc
+¦   ¦       ¦   ¦           document.cpython-313.pyc
+¦   ¦       ¦   ¦           hdrftr.cpython-313.pyc
+¦   ¦       ¦   ¦           image.cpython-313.pyc
+¦   ¦       ¦   ¦           numbering.cpython-313.pyc
+¦   ¦       ¦   ¦           settings.cpython-313.pyc
+¦   ¦       ¦   ¦           story.cpython-313.pyc
+¦   ¦       ¦   ¦           styles.cpython-313.pyc
+¦   ¦       ¦   ¦           __init__.cpython-313.pyc
+¦   ¦       ¦   ¦           
+¦   ¦       ¦   +---styles
+¦   ¦       ¦   ¦   ¦   latent.py
+¦   ¦       ¦   ¦   ¦   style.py
+¦   ¦       ¦   ¦   ¦   styles.py
+¦   ¦       ¦   ¦   ¦   __init__.py
+¦   ¦       ¦   ¦   ¦   
+¦   ¦       ¦   ¦   +---__pycache__
+¦   ¦       ¦   ¦           latent.cpython-313.pyc
+¦   ¦       ¦   ¦           style.cpython-313.pyc
+¦   ¦       ¦   ¦           styles.cpython-313.pyc
+¦   ¦       ¦   ¦           __init__.cpython-313.pyc
+¦   ¦       ¦   ¦           
+¦   ¦       ¦   +---templates
+¦   ¦       ¦   ¦   ¦   default-comments.xml
+¦   ¦       ¦   ¦   ¦   default-footer.xml
+¦   ¦       ¦   ¦   ¦   default-header.xml
+¦   ¦       ¦   ¦   ¦   default-settings.xml
+¦   ¦       ¦   ¦   ¦   default-styles.xml
+¦   ¦       ¦   ¦   ¦   default.docx
+¦   ¦       ¦   ¦   ¦   
+¦   ¦       ¦   ¦   +---default-docx-template
+¦   ¦       ¦   ¦       ¦   [Content_Types].xml
+¦   ¦       ¦   ¦       ¦   
+¦   ¦       ¦   ¦       +---customXml
+¦   ¦       ¦   ¦       ¦   ¦   item1.xml
+¦   ¦       ¦   ¦       ¦   ¦   itemProps1.xml
+¦   ¦       ¦   ¦       ¦   ¦   
+¦   ¦       ¦   ¦       ¦   +---_rels
+¦   ¦       ¦   ¦       ¦           item1.xml.rels
+¦   ¦       ¦   ¦       ¦           
+¦   ¦       ¦   ¦       +---docProps
+¦   ¦       ¦   ¦       ¦       app.xml
+¦   ¦       ¦   ¦       ¦       core.xml
+¦   ¦       ¦   ¦       ¦       thumbnail.jpeg
+¦   ¦       ¦   ¦       ¦       
+¦   ¦       ¦   ¦       +---word
+¦   ¦       ¦   ¦       ¦   ¦   document.xml
+¦   ¦       ¦   ¦       ¦   ¦   fontTable.xml
+¦   ¦       ¦   ¦       ¦   ¦   numbering.xml
+¦   ¦       ¦   ¦       ¦   ¦   settings.xml
+¦   ¦       ¦   ¦       ¦   ¦   styles.xml
+¦   ¦       ¦   ¦       ¦   ¦   stylesWithEffects.xml
+¦   ¦       ¦   ¦       ¦   ¦   webSettings.xml
+¦   ¦       ¦   ¦       ¦   ¦   
+¦   ¦       ¦   ¦       ¦   +---theme
+¦   ¦       ¦   ¦       ¦   ¦       theme1.xml
+¦   ¦       ¦   ¦       ¦   ¦       
+¦   ¦       ¦   ¦       ¦   +---_rels
+¦   ¦       ¦   ¦       ¦           document.xml.rels
+¦   ¦       ¦   ¦       ¦           
+¦   ¦       ¦   ¦       +---_rels
+¦   ¦       ¦   ¦               .rels
+¦   ¦       ¦   ¦               
+¦   ¦       ¦   +---text
+¦   ¦       ¦   ¦   ¦   font.py
+¦   ¦       ¦   ¦   ¦   hyperlink.py
+¦   ¦       ¦   ¦   ¦   pagebreak.py
+¦   ¦       ¦   ¦   ¦   paragraph.py
+¦   ¦       ¦   ¦   ¦   parfmt.py
+¦   ¦       ¦   ¦   ¦   run.py
+¦   ¦       ¦   ¦   ¦   tabstops.py
+¦   ¦       ¦   ¦   ¦   __init__.py
+¦   ¦       ¦   ¦   ¦   
+¦   ¦       ¦   ¦   +---__pycache__
+¦   ¦       ¦   ¦           font.cpython-313.pyc
+¦   ¦       ¦   ¦           hyperlink.cpython-313.pyc
+¦   ¦       ¦   ¦           pagebreak.cpython-313.pyc
+¦   ¦       ¦   ¦           paragraph.cpython-313.pyc
+¦   ¦       ¦   ¦           parfmt.cpython-313.pyc
+¦   ¦       ¦   ¦           run.cpython-313.pyc
+¦   ¦       ¦   ¦           tabstops.cpython-313.pyc
+¦   ¦       ¦   ¦           __init__.cpython-313.pyc
+¦   ¦       ¦   ¦           
+¦   ¦       ¦   +---__pycache__
+¦   ¦       ¦           api.cpython-313.pyc
+¦   ¦       ¦           blkcntnr.cpython-313.pyc
+¦   ¦       ¦           comments.cpython-313.pyc
+¦   ¦       ¦           document.cpython-313.pyc
+¦   ¦       ¦           exceptions.cpython-313.pyc
+¦   ¦       ¦           package.cpython-313.pyc
+¦   ¦       ¦           section.cpython-313.pyc
+¦   ¦       ¦           settings.cpython-313.pyc
+¦   ¦       ¦           shape.cpython-313.pyc
+¦   ¦       ¦           shared.cpython-313.pyc
+¦   ¦       ¦           table.cpython-313.pyc
+¦   ¦       ¦           types.cpython-313.pyc
+¦   ¦       ¦           __init__.cpython-313.pyc
+¦   ¦       ¦           
 ¦   ¦       +---dotenv
 ¦   ¦       ¦   ¦   cli.py
 ¦   ¦       ¦   ¦   ipython.py
@@ -3457,6 +3738,18 @@ C:.
 ¦   ¦       ¦   +---__pycache__
 ¦   ¦       ¦           __init__.cpython-313.pyc
 ¦   ¦       ¦           
+¦   ¦       +---git_filter_repo-2.47.0.dist-info
+¦   ¦       ¦       COPYING
+¦   ¦       ¦       COPYING.gpl
+¦   ¦       ¦       COPYING.mit
+¦   ¦       ¦       entry_points.txt
+¦   ¦       ¦       INSTALLER
+¦   ¦       ¦       METADATA
+¦   ¦       ¦       RECORD
+¦   ¦       ¦       REQUESTED
+¦   ¦       ¦       top_level.txt
+¦   ¦       ¦       WHEEL
+¦   ¦       ¦       
 ¦   ¦       +---google
 ¦   ¦       ¦   +---api
 ¦   ¦       ¦   ¦   ¦   annotations.proto
@@ -6839,6 +7132,256 @@ C:.
 ¦   ¦       +---llvmlite.libs
 ¦   ¦       ¦       msvcp140-8f141b4454fa78db34bc1f28c571b4da.dll
 ¦   ¦       ¦       
+¦   ¦       +---lxml
+¦   ¦       ¦   ¦   apihelpers.pxi
+¦   ¦       ¦   ¦   builder.cp313-win_amd64.pyd
+¦   ¦       ¦   ¦   builder.py
+¦   ¦       ¦   ¦   classlookup.pxi
+¦   ¦       ¦   ¦   cleanup.pxi
+¦   ¦       ¦   ¦   cssselect.py
+¦   ¦       ¦   ¦   debug.pxi
+¦   ¦       ¦   ¦   docloader.pxi
+¦   ¦       ¦   ¦   doctestcompare.py
+¦   ¦       ¦   ¦   dtd.pxi
+¦   ¦       ¦   ¦   ElementInclude.py
+¦   ¦       ¦   ¦   etree.cp313-win_amd64.pyd
+¦   ¦       ¦   ¦   etree.h
+¦   ¦       ¦   ¦   etree.pyx
+¦   ¦       ¦   ¦   etree_api.h
+¦   ¦       ¦   ¦   extensions.pxi
+¦   ¦       ¦   ¦   iterparse.pxi
+¦   ¦       ¦   ¦   lxml.etree.h
+¦   ¦       ¦   ¦   lxml.etree_api.h
+¦   ¦       ¦   ¦   nsclasses.pxi
+¦   ¦       ¦   ¦   objectify.cp313-win_amd64.pyd
+¦   ¦       ¦   ¦   objectify.pyx
+¦   ¦       ¦   ¦   objectpath.pxi
+¦   ¦       ¦   ¦   parser.pxi
+¦   ¦       ¦   ¦   parsertarget.pxi
+¦   ¦       ¦   ¦   proxy.pxi
+¦   ¦       ¦   ¦   public-api.pxi
+¦   ¦       ¦   ¦   pyclasslookup.py
+¦   ¦       ¦   ¦   readonlytree.pxi
+¦   ¦       ¦   ¦   relaxng.pxi
+¦   ¦       ¦   ¦   sax.cp313-win_amd64.pyd
+¦   ¦       ¦   ¦   sax.py
+¦   ¦       ¦   ¦   saxparser.pxi
+¦   ¦       ¦   ¦   schematron.pxi
+¦   ¦       ¦   ¦   serializer.pxi
+¦   ¦       ¦   ¦   usedoctest.py
+¦   ¦       ¦   ¦   xinclude.pxi
+¦   ¦       ¦   ¦   xmlerror.pxi
+¦   ¦       ¦   ¦   xmlid.pxi
+¦   ¦       ¦   ¦   xmlschema.pxi
+¦   ¦       ¦   ¦   xpath.pxi
+¦   ¦       ¦   ¦   xslt.pxi
+¦   ¦       ¦   ¦   xsltext.pxi
+¦   ¦       ¦   ¦   _elementpath.cp313-win_amd64.pyd
+¦   ¦       ¦   ¦   _elementpath.py
+¦   ¦       ¦   ¦   __init__.py
+¦   ¦       ¦   ¦   
+¦   ¦       ¦   +---html
+¦   ¦       ¦   ¦   ¦   builder.py
+¦   ¦       ¦   ¦   ¦   clean.py
+¦   ¦       ¦   ¦   ¦   defs.py
+¦   ¦       ¦   ¦   ¦   diff.cp313-win_amd64.pyd
+¦   ¦       ¦   ¦   ¦   diff.py
+¦   ¦       ¦   ¦   ¦   ElementSoup.py
+¦   ¦       ¦   ¦   ¦   formfill.py
+¦   ¦       ¦   ¦   ¦   html5parser.py
+¦   ¦       ¦   ¦   ¦   soupparser.py
+¦   ¦       ¦   ¦   ¦   usedoctest.py
+¦   ¦       ¦   ¦   ¦   _diffcommand.py
+¦   ¦       ¦   ¦   ¦   _difflib.cp313-win_amd64.pyd
+¦   ¦       ¦   ¦   ¦   _difflib.py
+¦   ¦       ¦   ¦   ¦   _html5builder.py
+¦   ¦       ¦   ¦   ¦   _setmixin.py
+¦   ¦       ¦   ¦   ¦   __init__.py
+¦   ¦       ¦   ¦   ¦   
+¦   ¦       ¦   ¦   +---__pycache__
+¦   ¦       ¦   ¦           builder.cpython-313.pyc
+¦   ¦       ¦   ¦           clean.cpython-313.pyc
+¦   ¦       ¦   ¦           defs.cpython-313.pyc
+¦   ¦       ¦   ¦           diff.cpython-313.pyc
+¦   ¦       ¦   ¦           ElementSoup.cpython-313.pyc
+¦   ¦       ¦   ¦           formfill.cpython-313.pyc
+¦   ¦       ¦   ¦           html5parser.cpython-313.pyc
+¦   ¦       ¦   ¦           soupparser.cpython-313.pyc
+¦   ¦       ¦   ¦           usedoctest.cpython-313.pyc
+¦   ¦       ¦   ¦           _diffcommand.cpython-313.pyc
+¦   ¦       ¦   ¦           _difflib.cpython-313.pyc
+¦   ¦       ¦   ¦           _html5builder.cpython-313.pyc
+¦   ¦       ¦   ¦           _setmixin.cpython-313.pyc
+¦   ¦       ¦   ¦           __init__.cpython-313.pyc
+¦   ¦       ¦   ¦           
+¦   ¦       ¦   +---includes
+¦   ¦       ¦   ¦   ¦   c14n.pxd
+¦   ¦       ¦   ¦   ¦   config.pxd
+¦   ¦       ¦   ¦   ¦   dtdvalid.pxd
+¦   ¦       ¦   ¦   ¦   etreepublic.pxd
+¦   ¦       ¦   ¦   ¦   etree_defs.h
+¦   ¦       ¦   ¦   ¦   htmlparser.pxd
+¦   ¦       ¦   ¦   ¦   lxml-version.h
+¦   ¦       ¦   ¦   ¦   relaxng.pxd
+¦   ¦       ¦   ¦   ¦   schematron.pxd
+¦   ¦       ¦   ¦   ¦   tree.pxd
+¦   ¦       ¦   ¦   ¦   uri.pxd
+¦   ¦       ¦   ¦   ¦   xinclude.pxd
+¦   ¦       ¦   ¦   ¦   xmlerror.pxd
+¦   ¦       ¦   ¦   ¦   xmlparser.pxd
+¦   ¦       ¦   ¦   ¦   xmlschema.pxd
+¦   ¦       ¦   ¦   ¦   xpath.pxd
+¦   ¦       ¦   ¦   ¦   xslt.pxd
+¦   ¦       ¦   ¦   ¦   __init__.pxd
+¦   ¦       ¦   ¦   ¦   __init__.py
+¦   ¦       ¦   ¦   ¦   
+¦   ¦       ¦   ¦   +---extlibs
+¦   ¦       ¦   ¦   ¦   ¦   zconf.h
+¦   ¦       ¦   ¦   ¦   ¦   zlib.h
+¦   ¦       ¦   ¦   ¦   ¦   __init__.py
+¦   ¦       ¦   ¦   ¦   ¦   
+¦   ¦       ¦   ¦   ¦   +---__pycache__
+¦   ¦       ¦   ¦   ¦           __init__.cpython-313.pyc
+¦   ¦       ¦   ¦   ¦           
+¦   ¦       ¦   ¦   +---libexslt
+¦   ¦       ¦   ¦   ¦   ¦   exslt.h
+¦   ¦       ¦   ¦   ¦   ¦   exsltconfig.h
+¦   ¦       ¦   ¦   ¦   ¦   exsltexports.h
+¦   ¦       ¦   ¦   ¦   ¦   libexslt.h
+¦   ¦       ¦   ¦   ¦   ¦   __init__.py
+¦   ¦       ¦   ¦   ¦   ¦   
+¦   ¦       ¦   ¦   ¦   +---__pycache__
+¦   ¦       ¦   ¦   ¦           __init__.cpython-313.pyc
+¦   ¦       ¦   ¦   ¦           
+¦   ¦       ¦   ¦   +---libxml
+¦   ¦       ¦   ¦   ¦   ¦   c14n.h
+¦   ¦       ¦   ¦   ¦   ¦   catalog.h
+¦   ¦       ¦   ¦   ¦   ¦   chvalid.h
+¦   ¦       ¦   ¦   ¦   ¦   debugXML.h
+¦   ¦       ¦   ¦   ¦   ¦   dict.h
+¦   ¦       ¦   ¦   ¦   ¦   encoding.h
+¦   ¦       ¦   ¦   ¦   ¦   entities.h
+¦   ¦       ¦   ¦   ¦   ¦   globals.h
+¦   ¦       ¦   ¦   ¦   ¦   hash.h
+¦   ¦       ¦   ¦   ¦   ¦   HTMLparser.h
+¦   ¦       ¦   ¦   ¦   ¦   HTMLtree.h
+¦   ¦       ¦   ¦   ¦   ¦   list.h
+¦   ¦       ¦   ¦   ¦   ¦   nanoftp.h
+¦   ¦       ¦   ¦   ¦   ¦   nanohttp.h
+¦   ¦       ¦   ¦   ¦   ¦   parser.h
+¦   ¦       ¦   ¦   ¦   ¦   parserInternals.h
+¦   ¦       ¦   ¦   ¦   ¦   pattern.h
+¦   ¦       ¦   ¦   ¦   ¦   relaxng.h
+¦   ¦       ¦   ¦   ¦   ¦   SAX.h
+¦   ¦       ¦   ¦   ¦   ¦   SAX2.h
+¦   ¦       ¦   ¦   ¦   ¦   schemasInternals.h
+¦   ¦       ¦   ¦   ¦   ¦   schematron.h
+¦   ¦       ¦   ¦   ¦   ¦   threads.h
+¦   ¦       ¦   ¦   ¦   ¦   tree.h
+¦   ¦       ¦   ¦   ¦   ¦   uri.h
+¦   ¦       ¦   ¦   ¦   ¦   valid.h
+¦   ¦       ¦   ¦   ¦   ¦   xinclude.h
+¦   ¦       ¦   ¦   ¦   ¦   xlink.h
+¦   ¦       ¦   ¦   ¦   ¦   xmlautomata.h
+¦   ¦       ¦   ¦   ¦   ¦   xmlerror.h
+¦   ¦       ¦   ¦   ¦   ¦   xmlexports.h
+¦   ¦       ¦   ¦   ¦   ¦   xmlIO.h
+¦   ¦       ¦   ¦   ¦   ¦   xmlmemory.h
+¦   ¦       ¦   ¦   ¦   ¦   xmlmodule.h
+¦   ¦       ¦   ¦   ¦   ¦   xmlreader.h
+¦   ¦       ¦   ¦   ¦   ¦   xmlregexp.h
+¦   ¦       ¦   ¦   ¦   ¦   xmlsave.h
+¦   ¦       ¦   ¦   ¦   ¦   xmlschemas.h
+¦   ¦       ¦   ¦   ¦   ¦   xmlschemastypes.h
+¦   ¦       ¦   ¦   ¦   ¦   xmlstring.h
+¦   ¦       ¦   ¦   ¦   ¦   xmlunicode.h
+¦   ¦       ¦   ¦   ¦   ¦   xmlversion.h
+¦   ¦       ¦   ¦   ¦   ¦   xmlwriter.h
+¦   ¦       ¦   ¦   ¦   ¦   xpath.h
+¦   ¦       ¦   ¦   ¦   ¦   xpathInternals.h
+¦   ¦       ¦   ¦   ¦   ¦   xpointer.h
+¦   ¦       ¦   ¦   ¦   ¦   __init__.py
+¦   ¦       ¦   ¦   ¦   ¦   
+¦   ¦       ¦   ¦   ¦   +---__pycache__
+¦   ¦       ¦   ¦   ¦           __init__.cpython-313.pyc
+¦   ¦       ¦   ¦   ¦           
+¦   ¦       ¦   ¦   +---libxslt
+¦   ¦       ¦   ¦   ¦   ¦   attributes.h
+¦   ¦       ¦   ¦   ¦   ¦   documents.h
+¦   ¦       ¦   ¦   ¦   ¦   extensions.h
+¦   ¦       ¦   ¦   ¦   ¦   extra.h
+¦   ¦       ¦   ¦   ¦   ¦   functions.h
+¦   ¦       ¦   ¦   ¦   ¦   imports.h
+¦   ¦       ¦   ¦   ¦   ¦   keys.h
+¦   ¦       ¦   ¦   ¦   ¦   libxslt.h
+¦   ¦       ¦   ¦   ¦   ¦   namespaces.h
+¦   ¦       ¦   ¦   ¦   ¦   numbersInternals.h
+¦   ¦       ¦   ¦   ¦   ¦   preproc.h
+¦   ¦       ¦   ¦   ¦   ¦   security.h
+¦   ¦       ¦   ¦   ¦   ¦   templates.h
+¦   ¦       ¦   ¦   ¦   ¦   transform.h
+¦   ¦       ¦   ¦   ¦   ¦   trio.h
+¦   ¦       ¦   ¦   ¦   ¦   triodef.h
+¦   ¦       ¦   ¦   ¦   ¦   variables.h
+¦   ¦       ¦   ¦   ¦   ¦   win32config.h
+¦   ¦       ¦   ¦   ¦   ¦   xslt.h
+¦   ¦       ¦   ¦   ¦   ¦   xsltconfig.h
+¦   ¦       ¦   ¦   ¦   ¦   xsltexports.h
+¦   ¦       ¦   ¦   ¦   ¦   xsltInternals.h
+¦   ¦       ¦   ¦   ¦   ¦   xsltlocale.h
+¦   ¦       ¦   ¦   ¦   ¦   xsltutils.h
+¦   ¦       ¦   ¦   ¦   ¦   __init__.py
+¦   ¦       ¦   ¦   ¦   ¦   
+¦   ¦       ¦   ¦   ¦   +---__pycache__
+¦   ¦       ¦   ¦   ¦           __init__.cpython-313.pyc
+¦   ¦       ¦   ¦   ¦           
+¦   ¦       ¦   ¦   +---__pycache__
+¦   ¦       ¦   ¦           __init__.cpython-313.pyc
+¦   ¦       ¦   ¦           
+¦   ¦       ¦   +---isoschematron
+¦   ¦       ¦   ¦   ¦   __init__.py
+¦   ¦       ¦   ¦   ¦   
+¦   ¦       ¦   ¦   +---resources
+¦   ¦       ¦   ¦   ¦   +---rng
+¦   ¦       ¦   ¦   ¦   ¦       iso-schematron.rng
+¦   ¦       ¦   ¦   ¦   ¦       
+¦   ¦       ¦   ¦   ¦   +---xsl
+¦   ¦       ¦   ¦   ¦       ¦   RNG2Schtrn.xsl
+¦   ¦       ¦   ¦   ¦       ¦   XSD2Schtrn.xsl
+¦   ¦       ¦   ¦   ¦       ¦   
+¦   ¦       ¦   ¦   ¦       +---iso-schematron-xslt1
+¦   ¦       ¦   ¦   ¦               iso_abstract_expand.xsl
+¦   ¦       ¦   ¦   ¦               iso_dsdl_include.xsl
+¦   ¦       ¦   ¦   ¦               iso_schematron_message.xsl
+¦   ¦       ¦   ¦   ¦               iso_schematron_skeleton_for_xslt1.xsl
+¦   ¦       ¦   ¦   ¦               iso_svrl_for_xslt1.xsl
+¦   ¦       ¦   ¦   ¦               readme.txt
+¦   ¦       ¦   ¦   ¦               
+¦   ¦       ¦   ¦   +---__pycache__
+¦   ¦       ¦   ¦           __init__.cpython-313.pyc
+¦   ¦       ¦   ¦           
+¦   ¦       ¦   +---__pycache__
+¦   ¦       ¦           builder.cpython-313.pyc
+¦   ¦       ¦           cssselect.cpython-313.pyc
+¦   ¦       ¦           doctestcompare.cpython-313.pyc
+¦   ¦       ¦           ElementInclude.cpython-313.pyc
+¦   ¦       ¦           pyclasslookup.cpython-313.pyc
+¦   ¦       ¦           sax.cpython-313.pyc
+¦   ¦       ¦           usedoctest.cpython-313.pyc
+¦   ¦       ¦           _elementpath.cpython-313.pyc
+¦   ¦       ¦           __init__.cpython-313.pyc
+¦   ¦       ¦           
+¦   ¦       +---lxml-6.0.2.dist-info
+¦   ¦       ¦   ¦   INSTALLER
+¦   ¦       ¦   ¦   METADATA
+¦   ¦       ¦   ¦   RECORD
+¦   ¦       ¦   ¦   top_level.txt
+¦   ¦       ¦   ¦   WHEEL
+¦   ¦       ¦   ¦   
+¦   ¦       ¦   +---licenses
+¦   ¦       ¦           LICENSE.txt
+¦   ¦       ¦           LICENSES.txt
+¦   ¦       ¦           
 ¦   ¦       +---mako
 ¦   ¦       ¦   ¦   ast.py
 ¦   ¦       ¦   ¦   cache.py
@@ -21594,6 +22137,33 @@ C:.
 ¦   ¦       ¦           AUTHORS
 ¦   ¦       ¦           LICENSE
 ¦   ¦       ¦           
+¦   ¦       +---pypandoc
+¦   ¦       ¦   ¦   cli.py
+¦   ¦       ¦   ¦   handler.py
+¦   ¦       ¦   ¦   pandoc_download.py
+¦   ¦       ¦   ¦   _cli.py
+¦   ¦       ¦   ¦   __init__.py
+¦   ¦       ¦   ¦   __main__.py
+¦   ¦       ¦   ¦   
+¦   ¦       ¦   +---__pycache__
+¦   ¦       ¦           cli.cpython-313.pyc
+¦   ¦       ¦           handler.cpython-313.pyc
+¦   ¦       ¦           pandoc_download.cpython-313.pyc
+¦   ¦       ¦           _cli.cpython-313.pyc
+¦   ¦       ¦           __init__.cpython-313.pyc
+¦   ¦       ¦           __main__.cpython-313.pyc
+¦   ¦       ¦           
+¦   ¦       +---pypandoc-1.17.dist-info
+¦   ¦       ¦   ¦   entry_points.txt
+¦   ¦       ¦   ¦   INSTALLER
+¦   ¦       ¦   ¦   METADATA
+¦   ¦       ¦   ¦   RECORD
+¦   ¦       ¦   ¦   REQUESTED
+¦   ¦       ¦   ¦   WHEEL
+¦   ¦       ¦   ¦   
+¦   ¦       ¦   +---licenses
+¦   ¦       ¦           LICENSE
+¦   ¦       ¦           
 ¦   ¦       +---pyparsing
 ¦   ¦       ¦   ¦   actions.py
 ¦   ¦       ¦   ¦   common.py
@@ -21715,6 +22285,17 @@ C:.
 ¦   ¦       ¦       WHEEL
 ¦   ¦       ¦       zip-safe
 ¦   ¦       ¦       
+¦   ¦       +---python_docx-1.2.0.dist-info
+¦   ¦       ¦   ¦   INSTALLER
+¦   ¦       ¦   ¦   METADATA
+¦   ¦       ¦   ¦   RECORD
+¦   ¦       ¦   ¦   REQUESTED
+¦   ¦       ¦   ¦   top_level.txt
+¦   ¦       ¦   ¦   WHEEL
+¦   ¦       ¦   ¦   
+¦   ¦       ¦   +---licenses
+¦   ¦       ¦           LICENSE
+¦   ¦       ¦           
 ¦   ¦       +---python_dotenv-1.2.1.dist-info
 ¦   ¦       ¦   ¦   entry_points.txt
 ¦   ¦       ¦   ¦   INSTALLER
@@ -29563,6 +30144,27 @@ C:.
 ¦   ¦       ¦   ¦   METADATA
 ¦   ¦       ¦   ¦   RECORD
 ¦   ¦       ¦   ¦   top_level.txt
+¦   ¦       ¦   ¦   WHEEL
+¦   ¦       ¦   ¦   
+¦   ¦       ¦   +---licenses
+¦   ¦       ¦           LICENSE
+¦   ¦       ¦           
+¦   ¦       +---striprtf
+¦   ¦       ¦   ¦   striprtf.py
+¦   ¦       ¦   ¦   _version.py
+¦   ¦       ¦   ¦   __init__.py
+¦   ¦       ¦   ¦   
+¦   ¦       ¦   +---__pycache__
+¦   ¦       ¦           striprtf.cpython-313.pyc
+¦   ¦       ¦           _version.cpython-313.pyc
+¦   ¦       ¦           __init__.cpython-313.pyc
+¦   ¦       ¦           
+¦   ¦       +---striprtf-0.0.29.dist-info
+¦   ¦       ¦   ¦   entry_points.txt
+¦   ¦       ¦   ¦   INSTALLER
+¦   ¦       ¦   ¦   METADATA
+¦   ¦       ¦   ¦   RECORD
+¦   ¦       ¦   ¦   REQUESTED
 ¦   ¦       ¦   ¦   WHEEL
 ¦   ¦       ¦   ¦   
 ¦   ¦       ¦   +---licenses
@@ -58182,6 +58784,7 @@ C:.
 ¦   ¦       ¦           
 ¦   ¦       +---__pycache__
 ¦   ¦               decorator.cpython-313.pyc
+¦   ¦               git_filter_repo.cpython-313.pyc
 ¦   ¦               isympy.cpython-313.pyc
 ¦   ¦               py.cpython-313.pyc
 ¦   ¦               pylab.cpython-313.pyc
@@ -58205,6 +58808,7 @@ C:.
 ¦   ¦       fabric.exe
 ¦   ¦       flask.exe
 ¦   ¦       fonttools.exe
+¦   ¦       git-filter-repo.exe
 ¦   ¦       hf.exe
 ¦   ¦       httpx.exe
 ¦   ¦       imageio_download_bin.exe
@@ -58228,9 +58832,11 @@ C:.
 ¦   ¦       pyftmerge.exe
 ¦   ¦       pyftsubset.exe
 ¦   ¦       pygmentize.exe
+¦   ¦       pypandoc.exe
 ¦   ¦       pytest.exe
 ¦   ¦       python.exe
 ¦   ¦       pythonw.exe
+¦   ¦       striprtf.exe
 ¦   ¦       tiny-agents.exe
 ¦   ¦       torchfrtrace.exe
 ¦   ¦       torchrun.exe
@@ -58778,6 +59384,25 @@ C:.
 ¦       en.yaml
 ¦       es.yaml
 ¦       
++---minute_templates
+¦       ba_requirements_gathering.md
+¦       ba_stakeholder_review.md
+¦       data_eng_pipeline_review.md
+¦       data_viz_dashboard_review.md
+¦       devops_change_deployment.md
+¦       devops_incident_postmortem.md
+¦       dev_sprint_planning.md
+¦       dev_technical_design.md
+¦       free_general_meeting.md
+¦       free_retrospective.md
+¦       free_vendor_partner.md
+¦       manager_one_on_one.md
+¦       manager_team_sync.md
+¦       minute_template.md
+¦       pm_project_kickoff.md
+¦       pm_status_update.md
+¦       README.md
+¦       
 +---static
 ¦   +---css
 ¦   ¦       style.css
@@ -58812,17 +59437,18 @@ C:.
 ¦           
 +---uploads
 ¦   +---evillarreal
-¦           evillarreal_20260330_174157_template.md
-¦           evillarreal_20260330_174157_Video_D.mp4
-¦           evillarreal_20260330_174157_Video_D_resultado.csv
-¦           evillarreal_20260330_174157_Video_D_resultado.mp3
-¦           evillarreal_20260330_174157_Video_D_resultado.txt
-¦           evillarreal_20260330_174157_Video_D_resultado.wav
-¦           evillarreal_20260330_174157_Video_D_resultado_minuta.txt
+¦           evillarreal_20260331_172559_Video_D.mp4
+¦           evillarreal_20260331_172559_Video_D_resultado.csv
+¦           evillarreal_20260331_172559_Video_D_resultado.mp3
+¦           evillarreal_20260331_172559_Video_D_resultado.txt
+¦           evillarreal_20260331_172559_Video_D_resultado.wav
+¦           evillarreal_20260331_172559_Video_D_resultado_minuta.docx
+¦           evillarreal_20260331_172559_Video_D_resultado_minuta.txt
 ¦           
 +---Video
 ¦       evillarreal_20260330_162546_Video_resultado.txt
 ¦       evillarreal_20260330_162546_Video_resultado_minuta.txt
+¦       reunion.docx
 ¦       Video_D.mp4
 ¦       
 +---_gitignore

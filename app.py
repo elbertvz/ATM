@@ -128,6 +128,9 @@ from i18n_manager import i18n
 # Import token management functions from core_logic (decoupled from GUI)
 from core_logic import load_token_from_env, load_ollama_token_from_env, save_tokens_to_env
 
+## Graph API email (replaces Flask-Mail for Office365 tenants)
+#from email_graph import send_email_graph as _graph_send
+
 # %%
 # ===================================== PANDOC INITIALIZATION ========================================
 # In Docker (Ubuntu): pandoc is installed via apt-get in the Dockerfile — get_pandoc_version() succeeds,
