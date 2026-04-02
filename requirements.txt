@@ -3,7 +3,7 @@ python-dotenv>=1.0.0
 tqdm>=4.65.0
 
 # Audio/Video processing
-moviepy>=1.0.3
+moviepy==1.0.3
 pydub>=0.25.1
 
 # Machine Learning / AI
