@@ -26,8 +26,8 @@ COPY requirements.txt .
 
 # Instalar dependencias de Python
 # Nota: Instalamos torch primero para asegurar compatibilidad si es necesario
-RUN pip install --no-cache-dir --upgrade pip && \
-    pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir "pip==25.0.1" && \
+    pip install --no-cache-dir --no-build-isolation -r requirements.txt
 
 # Copiar el resto del código de la aplicación
 COPY . .

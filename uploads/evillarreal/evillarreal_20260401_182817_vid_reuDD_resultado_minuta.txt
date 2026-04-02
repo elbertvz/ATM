@@ -1,0 +1,55 @@
+# 📝 Minuta de Reunión: Entrevista Laboral para Puesto de Cajero Bancario
+
+**Fecha:** [DD/MM/AAAA]  
+**Hora:** -  
+**Ubicación:** Presencial  
+**Facilitador/Instructor:** Sra. Clark (Gerente del Banco)  
+**Escribiente:** [Nombre del Escribiente]
+
+---
+
+## 👥 Asistentes
+* Sra. Clark (Gerente del Banco)
+* Sr. Wang (Candidato a Cajero Bancario)
+
+---
+
+## 🎯 Objetivos de la Sesión
+1.  Evaluar al candidato para el puesto de cajero bancario.
+2.  Discutir expectativas salariales, horarios y metas profesionales del candidato.
+
+---
+
+## 💬 Puntos Discutidos
+### 1. Presentación y antecedentes profesionales del candidato
+* El Sr. Wang presentó su formación en contabilidad en China y experiencia de 2 años en una firma contable.
+* Destacó su capacidad para trabajar en equipo y su enfoque en la mejora continua de habilidades.
+* Mencionó que su fortaleza principal es su "atención al detalle" y su capacidad para "trabajar bajo presión".
+
+### 2. Evaluación de fortalezas, debilidades y expectativas
+* El candidato identificó como debilidad principal su dificultad para "pedir ayuda cuando la necesita", mostrando conciencia de desarrollo.
+* Explicó que sus metas a corto plazo son "adquirir más experiencia laboral" y "aprender sobre diferentes aspectos del sector bancario".
+* Confirmó su expectativa salarial entre $35,000 y $38,000 anuales, justificada por su formación y experiencia.
+* Preguntó sobre horarios de trabajo (9:00-17:00, con posibles horas extras ocasionales) y plazo de decisión (llamada dentro de una semana).
+
+---
+
+## 🛠️ Acuerdos y Decisiones
+* **[Evaluación del candidato]:** El Sr. Wang demostró alineación con las necesidades del puesto, especialmente en atención al detalle y manejo de presión.
+* **[Siguiente paso]:** El banco contactará al candidato dentro de una semana para comunicar su decisión.
+* **[Horarios confirmados]:** El puesto requiere horario de lunes a viernes de 9:00 a 17:00, con posibilidad de horas extras ocasionales.
+
+---
+
+## ✅ Plan de Acción (Tareas)
+| Tarea | Responsable | Fecha Límite | Estado |
+| :--- | :--- | :--- | :--- |
+| Realizar evaluación final del candidato y tomar decisión | Sra. Clark | Dentro de 7 días | ⏳ Pendiente |
+| Contactar al candidato con el resultado de la entrevista | Sra. Clark | [Fecha +7 días] | ⏳ Pendiente |
+| Esperar llamada de confirmación | Sr. Wang | - | ⏳ Pendiente |
+
+---
+
+## 📅 Próxima Reunión
+* **Fecha sugerida:** [DD/MM/AAAA] (Llamada telefónica de seguimiento)
+* **Temas pendientes:** Comunicación de decisión final y posible discusión de contrato.
