@@ -26,8 +26,11 @@ COPY requirements.txt .
 
 # Instalar dependencias de Python
 # Nota: Instalamos torch primero para asegurar compatibilidad si es necesario
-RUN pip install --no-cache-dir --upgrade pip && \
-    pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir "pip==25.0.1" && \
+    pip install --no-cache-dir "setuptools==69.5.1" wheel && \
+    pip install --no-cache-dir torch==2.5.1+cpu torchaudio==2.5.1+cpu \
+        --index-url https://download.pytorch.org/whl/cpu && \
+    pip install --no-cache-dir --no-build-isolation -r requirements.txt
 
 # Copiar el resto del código de la aplicación
 COPY . .
@@ -39,6 +42,6 @@ RUN mkdir -p uploads instance && chmod -R 777 uploads instance
 EXPOSE 5000
 
 # Comando para ejecutar la aplicación
-# Usamos gunicorn para producción si estuviera en requirements, 
+# Usamos gunicorn para producción si estuviera en requirements,
 # pero por ahora usamos el arranque directo de app.py como solicitaste
 CMD ["python", "app.py"]
