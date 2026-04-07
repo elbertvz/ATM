@@ -107,7 +107,7 @@ class TestFlaskAudioProcessorInit:
     authentication tokens or heavy dependencies.
     """
 
-    @patch('flask_processor.AudioTranscriber')
+    @patch('src.api.processor.AudioTranscriber')
     def test_init_creates_transcriber(self, mock_transcriber_class):
         """
         Verify that initialization creates an AudioTranscriber instance.
@@ -131,7 +131,7 @@ class TestFlaskAudioProcessorInit:
         )
         mock_transcriber_class.assert_called_once()
 
-    @patch('flask_processor.AudioTranscriber')
+    @patch('src.api.processor.AudioTranscriber')
     def test_init_passes_correct_token(self, mock_transcriber_class):
         """
         Verify that initialization passes the Hugging Face token correctly.
@@ -156,7 +156,7 @@ class TestFlaskAudioProcessorInit:
         call_kwargs = mock_transcriber_class.call_args[1]
         assert call_kwargs['hf_token'] == "hf_mytesttoken12345678901234"
 
-    @patch('flask_processor.AudioTranscriber')
+    @patch('src.api.processor.AudioTranscriber')
     def test_init_passes_correct_model(self, mock_transcriber_class):
         """
         Verify that initialization passes the Whisper model correctly.
@@ -181,7 +181,7 @@ class TestFlaskAudioProcessorInit:
         call_kwargs = mock_transcriber_class.call_args[1]
         assert call_kwargs['whisper_model'] == "medium"
 
-    @patch('flask_processor.AudioTranscriber')
+    @patch('src.api.processor.AudioTranscriber')
     def test_init_disables_progress_bars(self, mock_transcriber_class):
         """
         Verify that progress bars are disabled for web usage.
@@ -206,7 +206,7 @@ class TestFlaskAudioProcessorInit:
         call_kwargs = mock_transcriber_class.call_args[1]
         assert call_kwargs['use_progress_bars'] is False
 
-    @patch('flask_processor.AudioTranscriber')
+    @patch('src.api.processor.AudioTranscriber')
     def test_init_default_model(self, mock_transcriber_class):
         """
         Verify that default Whisper model is 'base'.
@@ -230,7 +230,7 @@ class TestFlaskAudioProcessorInit:
         call_kwargs = mock_transcriber_class.call_args[1]
         assert call_kwargs['whisper_model'] == "base"
 
-    @patch('flask_processor.AudioTranscriber')
+    @patch('src.api.processor.AudioTranscriber')
     def test_init_stores_log_callback(self, mock_transcriber_class):
         """
         Verify that log callback is stored correctly.
@@ -255,7 +255,7 @@ class TestFlaskAudioProcessorInit:
         )
         assert processor.log_callback == callback
 
-    @patch('flask_processor.AudioTranscriber')
+    @patch('src.api.processor.AudioTranscriber')
     def test_init_no_log_callback(self, mock_transcriber_class):
         """
         Verify that log_callback defaults to None when not provided.
@@ -292,7 +292,7 @@ class TestLogging:
     and handling of messages that already contain timestamps.
     """
 
-    @patch('flask_processor.AudioTranscriber')
+    @patch('src.api.processor.AudioTranscriber')
     def test_log_with_callback(self, mock_transcriber_class):
         """
         Verify that _log sends messages to the callback.
@@ -322,7 +322,7 @@ class TestLogging:
         assert len(messages) == 1
         assert "Test message" in messages[0]
 
-    @patch('flask_processor.AudioTranscriber')
+    @patch('src.api.processor.AudioTranscriber')
     def test_log_adds_timestamp(self, mock_transcriber_class):
         """
         Verify that _log adds timestamps to messages.
@@ -352,7 +352,7 @@ class TestLogging:
         assert messages[0].startswith('[')
         assert ']' in messages[0]
 
-    @patch('flask_processor.AudioTranscriber')
+    @patch('src.api.processor.AudioTranscriber')
     def test_log_preserves_existing_timestamp(self, mock_transcriber_class):
         """
         Verify that _log preserves messages that already have timestamps.
@@ -381,7 +381,7 @@ class TestLogging:
 
         assert messages[0] == "[12:34:56] Existing timestamp"
 
-    @patch('flask_processor.AudioTranscriber')
+    @patch('src.api.processor.AudioTranscriber')
     def test_log_without_callback_does_not_crash(self, mock_transcriber_class):
         """
         Verify that _log handles None callback gracefully.
@@ -421,7 +421,7 @@ class TestProcessVideo:
     logging of progress and results, and error handling.
     """
 
-    @patch('flask_processor.AudioTranscriber')
+    @patch('src.api.processor.AudioTranscriber')
     def test_process_video_delegates_to_transcriber(self, mock_transcriber_class):
         """
         Verify that process_video delegates to AudioTranscriber.
@@ -455,7 +455,7 @@ class TestProcessVideo:
 
         mock_transcriber.process_video.assert_called_once()
 
-    @patch('flask_processor.AudioTranscriber')
+    @patch('src.api.processor.AudioTranscriber')
     def test_process_video_returns_result(self, mock_transcriber_class):
         """
         Verify that process_video returns the transcriber's result.
@@ -490,7 +490,7 @@ class TestProcessVideo:
 
         assert result == expected_result
 
-    @patch('flask_processor.AudioTranscriber')
+    @patch('src.api.processor.AudioTranscriber')
     def test_process_video_logs_progress(self, mock_transcriber_class):
         """
         Verify that process_video logs progress messages.
@@ -529,7 +529,7 @@ class TestProcessVideo:
         assert len(messages) > 0
         assert any("Processing video" in msg for msg in messages)
 
-    @patch('flask_processor.AudioTranscriber')
+    @patch('src.api.processor.AudioTranscriber')
     def test_process_video_logs_error_on_exception(self, mock_transcriber_class):
         """
         Verify that process_video logs errors when exceptions occur.
@@ -575,7 +575,7 @@ class TestProcessAudio:
     method, which handles audio file processing with web-oriented logging.
     """
 
-    @patch('flask_processor.AudioTranscriber')
+    @patch('src.api.processor.AudioTranscriber')
     def test_process_audio_delegates_to_transcriber(self, mock_transcriber_class):
         """
         Verify that process_audio delegates to AudioTranscriber.
@@ -607,7 +607,7 @@ class TestProcessAudio:
 
         mock_transcriber.process_audio.assert_called_once()
 
-    @patch('flask_processor.AudioTranscriber')
+    @patch('src.api.processor.AudioTranscriber')
     def test_process_audio_returns_result(self, mock_transcriber_class):
         """
         Verify that process_audio returns the transcriber's result.
@@ -651,7 +651,7 @@ class TestExtractAudio:
     method, which extracts audio tracks from video files.
     """
 
-    @patch('flask_processor.AudioTranscriber')
+    @patch('src.api.processor.AudioTranscriber')
     def test_extract_audio_delegates_to_transcriber(self, mock_transcriber_class):
         """
         Verify that extract_audio delegates to AudioTranscriber.
@@ -692,7 +692,7 @@ class TestDiarize:
     which performs speaker diarization with web-oriented logging.
     """
 
-    @patch('flask_processor.AudioTranscriber')
+    @patch('src.api.processor.AudioTranscriber')
     def test_diarize_delegates_to_transcriber(self, mock_transcriber_class):
         """
         Verify that diarize delegates to AudioTranscriber.
@@ -734,7 +734,7 @@ class TestTranscribe:
     assignment.
     """
 
-    @patch('flask_processor.AudioTranscriber')
+    @patch('src.api.processor.AudioTranscriber')
     def test_transcribe_delegates_to_transcriber(self, mock_transcriber_class):
         """
         Verify that transcribe delegates to AudioTranscriber.
@@ -779,7 +779,7 @@ class TestIntegrationScenarios:
     realistic web usage scenarios.
     """
 
-    @patch('flask_processor.AudioTranscriber')
+    @patch('src.api.processor.AudioTranscriber')
     def test_full_video_processing_logs_all_steps(self, mock_transcriber_class):
         """
         Verify that full video processing logs all steps.
@@ -822,7 +822,7 @@ class TestIntegrationScenarios:
         assert "MP3" in combined or "mp3" in combined
         assert "TXT" in combined or "txt" in combined or "Transcription" in combined
 
-    @patch('flask_processor.AudioTranscriber')
+    @patch('src.api.processor.AudioTranscriber')
     def test_error_handling_preserves_message(self, mock_transcriber_class):
         """
         Verify that error handling preserves error details.
