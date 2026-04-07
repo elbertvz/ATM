@@ -1243,8 +1243,16 @@ def diarize_audio_file(audio_file: str, token: str, output_csv_path: str, logger
     """
     # Lazy imports: only load heavy libraries when actually performing diarization
     import torch
-    import torch.torch_version
-    torch.serialization.add_safe_globals([torch.torch_version.TorchVersion])
+
+    # Monkey-patch torch.load to default weights_only=False for pyannote compat.
+    # PyTorch 2.6+ changed the default to True, but pyannote checkpoints contain
+    # multiple custom classes that cannot all be enumerated for add_safe_globals.
+    _orig_torch_load = torch.load
+    def _patched_torch_load(f, *args, **kwargs):
+        kwargs.setdefault('weights_only', False)
+        return _orig_torch_load(f, *args, **kwargs)
+    torch.load = _patched_torch_load
+
     from pyannote.audio import Pipeline
     import pandas as pd
 
@@ -1346,8 +1354,16 @@ def _diarize_audio_file_silent(audio_file: str, token: str, output_csv_path: str
     handled by the caller.
     """
     import torch
-    import torch.torch_version
-    torch.serialization.add_safe_globals([torch.torch_version.TorchVersion])
+
+    # Monkey-patch torch.load to default weights_only=False for pyannote compat.
+    # PyTorch 2.6+ changed the default to True, but pyannote checkpoints contain
+    # multiple custom classes that cannot all be enumerated for add_safe_globals.
+    _orig_torch_load = torch.load
+    def _patched_torch_load(f, *args, **kwargs):
+        kwargs.setdefault('weights_only', False)
+        return _orig_torch_load(f, *args, **kwargs)
+    torch.load = _patched_torch_load
+
     from pyannote.audio import Pipeline
     import pandas as pd
 
