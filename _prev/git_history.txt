@@ -1,0 +1,27 @@
+da-dev@icscr-dadev01:~/AuToMi/ATM$ git log --oneline
+adf1563 (HEAD -> devserver) set repo-commit
+
+
+244f5e5 final del día
+3a42890 CLAUDE: Allow TorchVersion global in torch.load for pyannote compat 2026_04_02_06_40
+a7f4f5d (devmulti) install into server
+22b4285 (origin/devmulti) added cli: cleanup_cli
+
+584af5a CLAUDE: Implement Graph API email - replace send_email SMTP with _graph_send, add test-email-graph CLI, update docker-compose env vars 2026_04_01_15_00
+
+c8e129b CLAUDE: Update plan_mail.md - new client secret from IT, clarify SMTP vs Graph API, confirm App Registration 2026_04_01_00_00
+2dbbea3 CLAUDE: Update plan_mail.md - add Docker CLI workflow, test-email-graph command, docker-compose env vars 2026_04_01_00_00
+c9646d9 CLAUDE: Add plan_mail.md - Microsoft Graph API email migration plan 2026_04_01_00_00
+07d7669 re-inicio
+91ae204 final
+bb0a9e4 CLAUDE: Minutes prompt now instructs AI to match language of the transcription/document 2026_03_31_17_11
+41f39ce CLAUDE: Replace RTF with DOCX throughout - remove rtf input/output support, add convert_minutes_to_docx, remove striprtf dependency 2026_03_31_17_00
+608a50a CLAUDE: Fix RTF generation - add format='markdown' to pypandoc.convert_file, .txt extension was not recognized as valid input format 2026_03_31_15_38
+e0850b7 CLAUDE: Add Pandoc support - apt-get in Dockerfile for Docker/Ubuntu, smart fallback download for Windows dev 2026_03_31_15_24
+3608844 CLAUDE: Add document input support (docx/md/txt/rtf), template library with MD preview, RTF output, raw text attachment, 20MB email fallback to download links 2026_03_31_15_01
+7949a3c inicio agregar funciones de solo documentos-minuta
+3b37215 CLAUDE: Add minute_templates library - 14 templates for DevOps, Data Eng, DataViz, PM, BA, Dev, Manager, and free formats 2026_03_30_00_00
+5f512b4 fix git
+
+
+
