@@ -491,7 +491,7 @@ class TestProcessVideo:
                 use_progress_bars=False
             )
             # Patch the actual function called inside process_video
-            with patch('AudioTranscript.extract_audio_from_video') as mock_extract:
+            with patch('src.transcription.transcriber.extract_audio_from_video') as mock_extract:
                 with patch.object(transcriber, 'process_audio') as mock_process:
                     mock_extract.return_value = ("test.mp3", "test.wav")
                     mock_process.return_value = {"csv_file": "test.csv", "txt_file": "test.txt"}

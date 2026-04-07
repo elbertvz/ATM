@@ -66,7 +66,7 @@ Notes
 # %%
 import os
 from typing import Dict, Callable, Optional
-from AudioTranscript import AudioTranscriber
+from src.transcription.transcriber import AudioTranscriber
 from src.utils.i18n import i18n
 
 # %%
