@@ -249,9 +249,9 @@ class TestLoadTokenFromEnv:
         result = load_token_from_env()
         assert result == ''
 
-    @patch('core_logic.os.path.exists')
+    @patch('src.services.core_logic.os.path.exists')
     @patch('dotenv.load_dotenv')
-    @patch('core_logic.os.getenv')
+    @patch('src.services.core_logic.os.getenv')
     def test_load_token_from_existing_env(self, mock_getenv, mock_load, mock_exists):
         """
         Verify that token is loaded from existing .env file.
