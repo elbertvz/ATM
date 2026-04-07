@@ -9,6 +9,9 @@ __pycache__/
 .env
 .env.backup
 
+# User uploads (runtime data, not source code)
+uploads/
+
 # Distribution / packaging
 build/
 develop-eggs/
