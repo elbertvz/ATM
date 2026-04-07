@@ -21,7 +21,7 @@ Run the full transcription pipeline from the command line.
 For library usage, import AudioTranscriber from AudioTranscript instead.
 """
 
-from Audio_To_Minutes import cli_main, running_in_jupyter
+from src.transcription.engine import cli_main, running_in_jupyter
 
 if __name__ == "__main__" and not running_in_jupyter():
     cli_main()

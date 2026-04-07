@@ -120,16 +120,16 @@ from itsdangerous import URLSafeTimedSerializer
 from flask_restx import Api, Resource, fields, Namespace
 
 # Import our processor wrapper
-from flask_processor import FlaskAudioProcessor
-from models import db, User, Job
+from src.api.processor import FlaskAudioProcessor
+from src.models import db, User, Job
 import shutil
-from i18n_manager import i18n
+from src.utils.i18n import i18n
 
 # Import token management functions from core_logic (decoupled from GUI)
-from core_logic import load_token_from_env, load_ollama_token_from_env, save_tokens_to_env
+from src.services.core_logic import load_token_from_env, load_ollama_token_from_env, save_tokens_to_env
 
 # Import validators from single source of truth
-from validators import (
+from src.core.validators import (
     allowed_file,
     get_result_file_type as _get_result_file_type,
     validate_hf_token,
@@ -140,7 +140,7 @@ from validators import (
 )
 
 ## Graph API email (replaces Flask-Mail for Office365 tenants)
-from email_graph import send_email_graph as _graph_send
+from src.services.email_graph import send_email_graph as _graph_send
 
 # %%
 # ===================================== PANDOC INITIALIZATION ========================================
