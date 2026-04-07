@@ -56,25 +56,8 @@ def load_ollama_token_from_env() -> str:
             return ''
     return ''
 
-def validate_hf_token(token: str) -> Tuple[bool, str]:
-    if not token or not token.strip():
-        return False, "Empty token"
-    token = token.strip()
-    if token == 'insert_token_here':
-        return False, "Example token not valid"
-    if not token.startswith('hf_'):
-        return False, "HF token must start with 'hf_'"
-    if len(token) < 20:
-        return False, "HF token too short"
-    return True, "Valid token"
-
-def validate_ollama_token(token: str) -> Tuple[bool, str]:
-    if not token or not token.strip():
-        return False, "Empty token"
-    token = token.strip()
-    if len(token) < 10:
-        return False, "Token too short"
-    return True, "Valid token"
+# Import validators from single source of truth
+from validators import validate_hf_token, validate_ollama_token
 
 def save_tokens_to_env(hf_token: str = None, ollama_token: str = None) -> Tuple[bool, str]:
     env_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), '.env')

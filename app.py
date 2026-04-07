@@ -128,6 +128,17 @@ from i18n_manager import i18n
 # Import token management functions from core_logic (decoupled from GUI)
 from core_logic import load_token_from_env, load_ollama_token_from_env, save_tokens_to_env
 
+# Import validators from single source of truth
+from validators import (
+    allowed_file,
+    get_result_file_type as _get_result_file_type,
+    validate_hf_token,
+    validate_ollama_token,
+    ALLOWED_EXTENSIONS,
+    DOCUMENT_EXTENSIONS,
+    EMAIL_MAX_ATTACHMENT_BYTES,
+)
+
 ## Graph API email (replaces Flask-Mail for Office365 tenants)
 from email_graph import send_email_graph as _graph_send
 
@@ -312,146 +323,6 @@ scheduler.start()
 
 # Shut down the scheduler when exiting the app
 atexit.register(lambda: scheduler.shutdown())
-
-def allowed_file(filename):
-    """
-    Check whether a filename has a supported audio or video extension.
-
-    This helper validates a filename by inspecting its extension and comparing it
-    against a predefined set of allowed media formats, covering both common video
-    and audio types used by the transcription pipeline.
-
-    Parameters
-    ----------
-    filename : str
-        Name of the file to validate. The function inspects the substring after the
-        last dot to determine the file extension.
-
-    Returns
-    -------
-    bool
-        ``True`` if the filename has an allowed extension, ``False`` otherwise.
-
-    Notes
-    -----
-    - The check is case-insensitive.
-    - Only the filename string is evaluated; the function does not verify whether
-    the file actually exists on disk.
-    """
-    ALLOWED_EXTENSIONS = {
-        'mp4', 'avi', 'mov', 'mkv', 'flv', 'wmv', 'webm',  # Videos
-        'wav', 'mp3', 'ogg', 'flac', 'm4a',                 # Audio
-        'docx', 'md', 'txt'                                  # Documents
-    }
-    return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
-
-
-DOCUMENT_EXTENSIONS = {'docx', 'md', 'txt'}
-
-EMAIL_MAX_ATTACHMENT_BYTES = 20 * 1024 * 1024  # 20 MB
-
-
-def _get_result_file_type(filename: str) -> str:
-    fn = filename.lower()
-    if '_resultado.mp3' in fn:
-        return 'MP3 Audio'
-    if '_resultado.wav' in fn:
-        return 'WAV Audio'
-    if fn.endswith('.csv'):
-        return 'Diarization CSV'
-    if '_raw.txt' in fn:
-        return 'Raw Text'
-    if fn.endswith('.docx'):
-        return 'AI Minutes DOCX'
-    if '_minuta.txt' in fn:
-        return 'AI Minutes'
-    if fn.endswith('.txt'):
-        return 'Transcription TXT'
-    return 'File'
-
-# %%
-def validate_hf_token(token):
-    """
-    Validate the format of a Hugging Face authentication token.
-
-    This helper performs a series of lightweight checks to determine whether a
-    provided token string appears to be a valid Hugging Face access token. The
-    validation is purely syntactic and does not contact any external service.
-
-    Parameters
-    ----------
-    token : str
-        Hugging Face token string to validate.
-
-    Returns
-    -------
-    tuple[bool, str]
-        A 2-tuple ``(is_valid, message)`` where ``is_valid`` indicates whether the
-        token passed all format checks, and ``message`` provides a short explanation
-        of the result.
-
-    Notes
-    -----
-    - The token must be non-empty and not equal to a placeholder value such as
-    ``"insert_token_here"``.
-    - Valid tokens are expected to start with the ``"hf_"`` prefix and to have a
-    minimum length to reduce the likelihood of invalid or truncated values.
-    - This function does not verify the token against Hugging Face servers; it only
-    checks the local string format.
-    """
-    if not token or not token.strip():
-        return False, "Empty token"
-
-    token = token.strip()
-
-    if token == 'insert_token_here':
-        return False, "Example token not valid"
-
-    if not token.startswith('hf_'):
-        return False, "HF token must start with 'hf_'"
-
-    if len(token) < 20:
-        return False, "HF token too short"
-
-    return True, "Valid token"
-
-# %%
-def validate_ollama_token(token):
-    """
-    Validate the format of an Ollama authentication token.
-
-    This helper performs basic syntactic checks to determine whether a provided
-    token string is plausibly valid for use with Ollama services. The validation
-    is local and does not attempt to contact any remote API.
-
-    Parameters
-    ----------
-    token : str
-        Ollama token string to validate.
-
-    Returns
-    -------
-    tuple[bool, str]
-        A 2-tuple ``(is_valid, message)`` where ``is_valid`` indicates whether the
-        token passed all format checks, and ``message`` describes the validation
-        outcome.
-
-    Notes
-    -----
-    - The token must be non-empty and contain at least a minimal number of
-    characters to avoid obviously invalid values.
-    - This function only validates the token format and does not verify whether
-    the token is actually authorized or active.
-    """
-    if not token or not token.strip():
-        return False, "Empty token"
-
-    token = token.strip()
-
-    if len(token) < 10:
-        return False, "Token too short"
-
-    return True, "Valid token"
 
 # %%
 # ============================================ FLASK-RESTX ENDPOINTS =====================================
