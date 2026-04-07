@@ -240,10 +240,23 @@ class AudioTranscriber:
         self.logger_callback = logger_callback
 
         # Validate token
-        if not self.hf_token or self.hf_token == "insert_token_here":
+        if not self.hf_token or not self.hf_token.strip():
+            raise ValueError(
+                "Invalid Hugging Face token: token cannot be empty or whitespace."
+            )
+        self.hf_token = self.hf_token.strip()
+        if self.hf_token == "insert_token_here":
             raise ValueError(
                 "Invalid Hugging Face token. Please provide a valid token.\n"
                 "Get one at: https://huggingface.co/settings/tokens"
+            )
+        if not self.hf_token.startswith("hf_"):
+            raise ValueError(
+                "Invalid Hugging Face token: must start with 'hf_'."
+            )
+        if len(self.hf_token) < 20:
+            raise ValueError(
+                "Invalid Hugging Face token: token is too short."
             )
 
         # Validate model

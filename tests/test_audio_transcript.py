@@ -490,14 +490,13 @@ class TestProcessVideo:
                 whisper_model="base",
                 use_progress_bars=False
             )
-            # Patch the audio extraction to avoid needing real video
-            with patch.object(transcriber, 'extract_audio') as mock_extract:
+            # Patch the actual function called inside process_video
+            with patch('AudioTranscript.extract_audio_from_video') as mock_extract:
                 with patch.object(transcriber, 'process_audio') as mock_process:
                     mock_extract.return_value = ("test.mp3", "test.wav")
                     mock_process.return_value = {"csv_file": "test.csv", "txt_file": "test.txt"}
 
                     # Should not raise ValueError for extension
-                    # Will use mocked methods
                     result = transcriber.process_video(temp_path)
                     assert "mp3_file" in result or mock_process.called
         finally:

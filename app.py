@@ -837,7 +837,8 @@ class DownloadFile(Resource):
     def get(self, filename):
         """Download processed result file"""
         try:
-            username = current_user.email.split('@')[0]
+            email = getattr(current_user, 'email', '') or ''
+            username = email.split('@')[0] if email else 'anonymous'
             filepath = os.path.join(app.config['UPLOAD_FOLDER'], username, filename)
 
             if not os.path.exists(filepath):
@@ -898,7 +899,10 @@ class GetHistory(Resource):
     @login_required
     def get(self):
         """Get processing history for current user"""
-        jobs = Job.query.filter_by(user_id=current_user.id).order_by(Job.created_at.desc()).all()
+        user_id = getattr(current_user, 'id', None)
+        if not user_id:
+            return {'success': True, 'data': []}, 200
+        jobs = Job.query.filter_by(user_id=user_id).order_by(Job.created_at.desc()).all()
 
         history = []
         for job in jobs:
@@ -922,14 +926,19 @@ class GetResults(Resource):
     @login_required
     def get(self):
         """Return result files from the most recent completed job for the current user"""
+        user_id = getattr(current_user, 'id', None)
+        if not user_id:
+            return {'success': False, 'error': 'No results available'}, 404
+
         job = Job.query.filter_by(
-            user_id=current_user.id, status='completed'
+            user_id=user_id, status='completed'
         ).order_by(Job.created_at.desc()).first()
 
         if not job or not job.result_files:
             return {'success': False, 'error': 'No results available'}, 404
 
-        username = current_user.email.split('@')[0]
+        email = getattr(current_user, 'email', '') or ''
+        username = email.split('@')[0] if email else 'anonymous'
         user_folder = os.path.join(app.config['UPLOAD_FOLDER'], username)
         filenames = json.loads(job.result_files)
 
@@ -1178,8 +1187,8 @@ def index():
     - Tokens are now loaded from the User model (SQLite) instead of .env.
     """
     # Load tokens from current user's database record
-    hf_token = current_user.hf_token
-    ollama_token = current_user.ollama_token
+    hf_token = getattr(current_user, 'hf_token', '') or ''
+    ollama_token = getattr(current_user, 'ollama_token', '') or ''
 
     return render_template('index.html',
                          hf_token=hf_token,

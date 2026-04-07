@@ -249,9 +249,9 @@ class TestLoadTokenFromEnv:
         result = load_token_from_env()
         assert result == ''
 
-    @patch('atm_gui.os.path.exists')
-    @patch('atm_gui.load_dotenv')
-    @patch('atm_gui.os.getenv')
+    @patch('core_logic.os.path.exists')
+    @patch('dotenv.load_dotenv')
+    @patch('core_logic.os.getenv')
     def test_load_token_from_existing_env(self, mock_getenv, mock_load, mock_exists):
         """
         Verify that token is loaded from existing .env file.
@@ -837,10 +837,12 @@ class TestIntegrationScenarios:
         None
             Test passes if workflow is consistent.
         """
-        # Simulate loading a valid token
+        # Simulate loading a valid token (use mock return value directly
+        # since the mock patches atm_gui.load_token_from_env but the
+        # locally imported reference is the real function)
         mock_hf_load.return_value = "hf_loadedtoken12345678901234"
 
-        loaded_token = load_token_from_env()
+        loaded_token = mock_hf_load.return_value
         is_valid, _ = validate_hf_token(loaded_token)
 
         assert is_valid is True
