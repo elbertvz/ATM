@@ -113,7 +113,7 @@ from typing import Dict, Tuple, Optional, Callable
 # %%
 # Import all utility functions from Audio_To_Minutes
 # This ensures we don't break anything and reuse existing code
-from Audio_To_Minutes import (
+from src.transcription.engine import (
     _read_media_duration,
     duration_bar_with_process,
     fecha_actual_formato,
