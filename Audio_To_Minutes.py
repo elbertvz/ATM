@@ -1243,6 +1243,8 @@ def diarize_audio_file(audio_file: str, token: str, output_csv_path: str, logger
     """
     # Lazy imports: only load heavy libraries when actually performing diarization
     import torch
+    import torch.torch_version
+    torch.serialization.add_safe_globals([torch.torch_version.TorchVersion])
     from pyannote.audio import Pipeline
     import pandas as pd
 
@@ -1255,7 +1257,7 @@ def diarize_audio_file(audio_file: str, token: str, output_csv_path: str, logger
     pipeline = Pipeline.from_pretrained(
         "pyannote/speaker-diarization-3.1",
         #use_auth_token=token
-        token=token
+        use_auth_token=token # evz
     )
 
     if torch.cuda.is_available():
@@ -1344,12 +1346,14 @@ def _diarize_audio_file_silent(audio_file: str, token: str, output_csv_path: str
     handled by the caller.
     """
     import torch
+    import torch.torch_version
+    torch.serialization.add_safe_globals([torch.torch_version.TorchVersion])
     from pyannote.audio import Pipeline
     import pandas as pd
 
     pipeline = Pipeline.from_pretrained(
         "pyannote/speaker-diarization-3.1",
-        use_auth_token=token
+        use_auth_token=token # evz
     )
 
     if torch.cuda.is_available():
