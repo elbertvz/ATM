@@ -227,7 +227,7 @@ class TestLoadTokenFromEnv:
         result = load_token_from_env()
         assert isinstance(result, str)
 
-    @patch('atm_gui.os.path.exists')
+    @patch('src.services.core_logic.os.path.exists')
     def test_load_token_missing_env_file(self, mock_exists):
         """
         Verify that missing .env file returns empty string.
@@ -303,7 +303,7 @@ class TestLoadOllamaTokenFromEnv:
         result = load_ollama_token_from_env()
         assert isinstance(result, str)
 
-    @patch('atm_gui.os.path.exists')
+    @patch('src.services.core_logic.os.path.exists')
     def test_load_ollama_token_missing_env_file(self, mock_exists):
         """
         Verify that missing .env file returns empty string.
@@ -536,9 +536,9 @@ class TestSaveTokensToEnv:
     to a .env file with backup and validation.
     """
 
-    @patch('atm_gui.load_token_from_env')
-    @patch('atm_gui.load_ollama_token_from_env')
-    @patch('atm_gui.os.path.exists')
+    @patch('src.services.core_logic.load_token_from_env')
+    @patch('src.services.core_logic.load_ollama_token_from_env')
+    @patch('src.services.core_logic.os.path.exists')
     def test_save_valid_hf_token(self, mock_exists, mock_ollama_load, mock_hf_load):
         """
         Verify that a valid HF token can be saved.
@@ -565,8 +565,8 @@ class TestSaveTokensToEnv:
         mock_exists.return_value = False
 
         with tempfile.TemporaryDirectory() as tmpdir:
-            with patch('atm_gui.os.path.dirname', return_value=tmpdir):
-                with patch('atm_gui.os.path.abspath', return_value=os.path.join(tmpdir, 'test.py')):
+            with patch('src.services.core_logic.os.path.dirname', return_value=tmpdir):
+                with patch('src.services.core_logic.os.path.abspath', return_value=os.path.join(tmpdir, 'test.py')):
                     success, message = save_tokens_to_env(
                         hf_token="hf_validtokenexampletest123456789"
                     )
@@ -575,8 +575,8 @@ class TestSaveTokensToEnv:
                     assert isinstance(success, bool)
                     assert isinstance(message, str)
 
-    @patch('atm_gui.load_token_from_env')
-    @patch('atm_gui.load_ollama_token_from_env')
+    @patch('src.services.core_logic.load_token_from_env')
+    @patch('src.services.core_logic.load_ollama_token_from_env')
     def test_save_invalid_token_fails(self, mock_ollama_load, mock_hf_load):
         """
         Verify that invalid tokens fail to save.
@@ -603,8 +603,8 @@ class TestSaveTokensToEnv:
         assert success is False
         assert "Invalid" in message
 
-    @patch('atm_gui.load_token_from_env')
-    @patch('atm_gui.load_ollama_token_from_env')
+    @patch('src.services.core_logic.load_token_from_env')
+    @patch('src.services.core_logic.load_ollama_token_from_env')
     def test_save_preserves_existing_tokens(self, mock_ollama_load, mock_hf_load):
         """
         Verify that existing tokens are preserved when not overwritten.
@@ -628,9 +628,9 @@ class TestSaveTokensToEnv:
         mock_ollama_load.return_value = "existing_ollama_token"
 
         with tempfile.TemporaryDirectory() as tmpdir:
-            with patch('atm_gui.os.path.dirname', return_value=tmpdir):
-                with patch('atm_gui.os.path.abspath', return_value=os.path.join(tmpdir, 'test.py')):
-                    with patch('atm_gui.os.path.exists', return_value=False):
+            with patch('src.services.core_logic.os.path.dirname', return_value=tmpdir):
+                with patch('src.services.core_logic.os.path.abspath', return_value=os.path.join(tmpdir, 'test.py')):
+                    with patch('src.services.core_logic.os.path.exists', return_value=False):
                         # Only provide HF token, Ollama should be preserved
                         success, message = save_tokens_to_env(
                             hf_token="hf_newtokenexample12345678901"
@@ -816,8 +816,8 @@ class TestIntegrationScenarios:
         _, msg_short = validate_hf_token("hf_x")
         assert "short" in msg_short.lower()  # Mentions length issue
 
-    @patch('atm_gui.load_token_from_env')
-    @patch('atm_gui.load_ollama_token_from_env')
+    @patch('src.services.core_logic.load_token_from_env')
+    @patch('src.services.core_logic.load_ollama_token_from_env')
     def test_token_workflow(self, mock_ollama_load, mock_hf_load):
         """
         Verify complete token load-validate workflow.

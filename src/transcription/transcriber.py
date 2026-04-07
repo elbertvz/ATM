@@ -734,7 +734,7 @@ Usage examples:
     # If GUI mode is requested, launch the GUI
     if args.gui:
         try:
-            from atm_gui import build_gui
+            from src.interfaces.gui import build_gui
             build_gui()
             return
         except ImportError as e:
