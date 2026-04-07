@@ -1,17 +1,6 @@
-"""
-Database models for Audio-to-Minutes.
-
-Exports
--------
-db : SQLAlchemy
-    The shared database instance.
-User : Model
-    User account model.
-Job : Model
-    Processing job model.
-"""
-from .database import db
-from .user import User
-from .job import Job
+# Compatibility shim — real implementation moved to src/models/
+from src.models.database import db
+from src.models.user import User
+from src.models.job import Job
 
 __all__ = ['db', 'User', 'Job']

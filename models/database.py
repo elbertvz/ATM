@@ -1,3 +1,4 @@
-from flask_sqlalchemy import SQLAlchemy
+# Compatibility shim — real implementation moved to src/models/database.py
+from src.models.database import db
 
-db = SQLAlchemy()
+__all__ = ['db']

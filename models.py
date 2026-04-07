@@ -1,7 +1,6 @@
-# Compatibility shim — re-exports from models/ package.
-# app.py and any other consumer can keep using: from models import db, User, Job
-from models.database import db
-from models.user import User
-from models.job import Job
+# Compatibility shim — real implementation moved to src/models/
+from src.models.database import db
+from src.models.user import User
+from src.models.job import Job
 
 __all__ = ['db', 'User', 'Job']
