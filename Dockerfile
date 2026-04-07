@@ -4,6 +4,8 @@ FROM python:3.12-slim
 # Evitar que Python genere archivos .pyc y permitir logs en tiempo real
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
+# Ensure src/ package is importable regardless of working directory
+ENV PYTHONPATH=/app
 
 # Instalar dependencias del sistema necesarias
 # - ffmpeg: esencial para procesamiento de audio/video
