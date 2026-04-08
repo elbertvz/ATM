@@ -253,7 +253,7 @@ api_bp = Blueprint('api', __name__, url_prefix='/api')
 # %%
 # ========================================= HELPER FUNCTIONS =========================================
 # %%
-def send_email(to, subject, template, cc=None, attachments=None):
+def send_email(to, subject, template, cc=None, attachments=None, files_to_delete=None):
     """Send email via Microsoft Graph API in a background thread.
 
     Args:
@@ -262,6 +262,7 @@ def send_email(to, subject, template, cc=None, attachments=None):
         template: HTML body.
         cc: Optional list of additional recipient emails.
         attachments: Optional list of (display_filename, file_path) tuples to attach.
+        files_to_delete: Optional list of file paths to delete after sending the email.
     """
     def _send_async():
         try:
@@ -274,6 +275,15 @@ def send_email(to, subject, template, cc=None, attachments=None):
             )
         except Exception as e:
             print(f"Error sending email via Graph API: {e}")
+        finally:
+            if files_to_delete:
+                for fpath in files_to_delete:
+                    if fpath and os.path.exists(fpath):
+                        try:
+                            os.remove(fpath)
+                            print(f"[{datetime.now().strftime('%H:%M:%S')}] Deleted file after email: {fpath}")
+                        except Exception as e:
+                            print(f"[{datetime.now().strftime('%H:%M:%S')}] Error deleting file {fpath}: {e}")
 
     threading.Thread(target=_send_async, daemon=True).start()
 
@@ -630,17 +640,35 @@ class UploadFile(Resource):
                         subject = i18n.t_raw('email_process_complete_subject', user_locale, filename=original_filename)
 
                         total_size = sum(os.path.getsize(p) for _, p in email_attachments if os.path.exists(p))
+
+                        files_to_delete = [filepath] # Always delete the uploaded original file
+                        if minutes_template_path:
+                            files_to_delete.append(minutes_template_path)
+
+                        # Delete media files and intermediate files immediately
+                        for key in ('csv_file', 'mp3_file', 'wav_file'):
+                            fpath = result.get(key)
+                            if fpath and os.path.exists(fpath):
+                                files_to_delete.append(fpath)
+
                         if total_size > EMAIL_MAX_ATTACHMENT_BYTES:
+                            # Do not delete the document files since they are sent as links
                             links_html = ''.join(
                                 f'<li><a href="{host_url}/api/download/{name}">{name}</a></li>'
                                 for name, _ in email_attachments
                             )
                             results_section = f'<p>Files available for download (total size exceeds 20 MB):</p><ul>{links_html}</ul>'
                             html_body = i18n.t_raw('email_process_complete_body', user_locale, filename=original_filename, results_section=results_section)
-                            send_email(user_email, subject, html_body, cc=additional_emails)
+                            send_email(user_email, subject, html_body, cc=additional_emails, files_to_delete=files_to_delete)
                         else:
+                            # Can be attached, so we can delete the output documents as well
+                            for key in ('raw_txt_file', 'txt_file', 'minuta_file', 'minuta_docx_file'):
+                                fpath = result.get(key)
+                                if fpath and os.path.exists(fpath):
+                                    files_to_delete.append(fpath)
+
                             html_body = i18n.t_raw('email_process_complete_body', user_locale, filename=original_filename, results_section='')
-                            send_email(user_email, subject, html_body, cc=additional_emails, attachments=email_attachments)
+                            send_email(user_email, subject, html_body, cc=additional_emails, attachments=email_attachments, files_to_delete=files_to_delete)
 
                     except Exception as e:
                         user_queue.put(f"[{datetime.now().strftime('%H:%M:%S')}] ERROR: {str(e)}")
