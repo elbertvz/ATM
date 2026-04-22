@@ -579,6 +579,7 @@ addEmailBtn.addEventListener('click', () => {
     const value = emailInput.value.trim();
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(value)) { alert(window.i18n.invalid_email); return; }
+    if (!value.toLowerCase().endsWith('@infinite.com')) { alert(window.i18n.email_domain_not_allowed); return; }
     if (additionalEmails.includes(value)) { alert(window.i18n.email_already_added); return; }
     additionalEmails.push(value);
     emailInput.value = '';
