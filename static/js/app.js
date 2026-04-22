@@ -356,7 +356,6 @@ function updateProcessButton() {
 elements.processBtn.addEventListener('click', async () => {
     if (state.isProcessing) return;
 
-    elements.resultsSection.style.display = 'none';
     clearLog();
 
     const formData = new FormData();
@@ -505,7 +504,6 @@ async function loadResults() {
         const data = await response.json();
         if (!data.success) { console.error('No results available'); return; }
 
-        elements.resultsSection.style.display = 'block';
         elements.resultsGrid.innerHTML = '';
 
         data.files.forEach(file => {
