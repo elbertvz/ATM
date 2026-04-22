@@ -657,7 +657,13 @@ class UploadFile(Resource):
                             send_email(user_email, subject, html_body, cc=additional_emails)
                         else:
                             html_body = i18n.t_raw('email_process_complete_body', user_locale, filename=original_filename, results_section='')
-                            result_paths = [fpath for _, fpath in email_attachments]
+                            result_paths = [
+                                path for path in (
+                                    [filepath]
+                                    + [v for k, v in result.items() if isinstance(v, str) and k.endswith('_file')]
+                                )
+                                if path and os.path.exists(path)
+                            ]
                             _graph_send(
                                 to=user_email,
                                 subject=subject,
