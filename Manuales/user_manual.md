@@ -1,6 +1,6 @@
 # Manual de Usuario — Audio-to-Minutes (ATM)
 
-> **ATM** convierte archivos de audio, video o documentos de texto en transcripciones etiquetadas por hablante y, opcionalmente, genera minutas de reunión con inteligencia artificial. Todo el procesamiento ocurre en el servidor local — ningún archivo sale a la nube.
+> **ATM** convierte archivos de audio, video o documentos de texto en transcripciones etiquetadas por hablante y, opcionalmente, genera minutas de reunión con inteligencia artificial. Todo el procesamiento ocurre en el servidor local — ningún archivo de multimedia sale a la nube.
 
 ---
 
@@ -16,11 +16,8 @@
 8. [Subir y procesar un archivo](#8-subir-y-procesar-un-archivo)
 9. [Configuración del procesamiento](#9-configuración-del-procesamiento)
 10. [Monitoreo del proceso](#10-monitoreo-del-proceso)
-11. [Descargar resultados](#11-descargar-resultados)
-12. [Gestión de archivos](#12-gestión-de-archivos)
-13. [Notificaciones por correo](#13-notificaciones-por-correo)
-14. [Archivos generados](#14-archivos-generados)
-15. [Preguntas frecuentes y solución de problemas](#15-preguntas-frecuentes-y-solución-de-problemas)
+11. [Notificaciones por correo](#11-notificaciones-por-correo)
+12. [Preguntas frecuentes y solución de problemas](#12-preguntas-frecuentes-y-solución-de-problemas)
 
 ---
 
@@ -47,9 +44,9 @@ Solo se pueden registrar correos con dominio **@infinite.com**. Si se intenta re
    - **Correo electrónico** (debe ser `@infinite.com`)
    - **Contraseña**
    - **Confirmar contraseña** (debe coincidir exactamente)
-3. Aceptar los términos y presionar **Crear Cuenta**.
+3. Presionar **Crear Cuenta**.
 
-![Página de registro](024.png)
+![Página de registro](029.png)
 
 4. Se enviará un correo de confirmación a la dirección ingresada. Se debe hacer clic en el enlace de activación que llegará al correo.
 
@@ -236,7 +233,7 @@ En la esquina superior derecha se muestra el correo del usuario activo y el bot�
 | Tipo | Extensiones | Observación |
 |---|---|---|
 | **Video** | `.mp4`, `.avi`, `.mov`, `.mkv`, `.flv`, `.wmv`, `.webm` | Primero se extrae el audio |
-| **Audio** | `.wav`, `.mp3`, `.ogg`, `.flac`, `.m4a` | Procesamiento más rápido que video |
+| **Audio** | `.wav`, `.mp3`, | Procesamiento más rápido que video |
 | **Documentos** | `.docx`, `.md`, `.txt` | Saltan extracción y diarización |
 
 **Tamaño máximo:** 5 GB por archivo.
@@ -382,55 +379,10 @@ El botón se habilitará solo cuando:
 
 La aplicación puede procesar **hasta 2 trabajos simultáneamente**. Si ya hay 2 en curso al enviar un archivo, el trabajo entra a una cola FIFO y se indica la posición. Esta información también llega por correo.
 
-### 10.3 Registro de ejecución en tiempo real
-
-La sección **"Execution Log"** muestra el progreso en tiempo real con mensajes en formato:
-
-```
-[HH:MM:SS] Mensaje del proceso
-```
-
-Etapas típicas que aparecen en el log:
-
-```
-[10:05:01] Starting process...
-[10:05:02] Starting speaker diarization...
-[10:07:15] Diarization completed.
-[10:07:16] Starting transcription...
-[10:12:40] Transcription completed.
-[10:12:41] Generating AI minutes...
-[10:13:10] Minutes generation completed.
-[10:13:11] Process completed. The code took 488.3 seconds to execute.
-```
-
-El log se actualiza automáticamente y se desplaza al mensaje más reciente.
-
 ---
 
-## 11. Descargar resultados
 
-Al finalizar el procesamiento, aparece la sección **"Download Results"** con los archivos generados disponibles para descarga.
-
-> ⚠️ **IMPORTANTE:** Los archivos se eliminan automáticamente **6 horas después de ser generados** por gestión de almacenamiento. Descargar los archivos a tiempo o asegurarse de que llegarán por correo.
-
-Hacer clic en el nombre de cada archivo para descargarlo.
-
----
-
-## 12. Gestión de archivos
-
-La sección **"My Files"** muestra todos los archivos del usuario activo, con:
-
-- Nombre del archivo
-- Tamaño
-- Fecha de creación
-- Botones de descarga y eliminación
-
-Usar el botón **"Refresh List"** para actualizar la lista si los archivos no aparecen inmediatamente después del proceso.
-
----
-
-## 13. Notificaciones por correo
+## 11. Notificaciones por correo
 
 La aplicación envía correos automáticos en tres momentos:
 
@@ -448,30 +400,7 @@ Los destinatarios son siempre el correo del usuario activo más cualquier correo
 
 ---
 
-## 14. Archivos generados
-
-Dependiendo del tipo de archivo enviado y las opciones seleccionadas, se generarán los siguientes archivos:
-
-| Archivo | Formato | Descripción | Cuándo se genera |
-|---|---|---|---|
-| `*_resultado.mp3` | MP3 | Audio extraído del video | Solo para archivos de video |
-| `*_resultado.wav` | WAV | Audio extraído del video | Solo para archivos de video |
-| `*.csv` | CSV | Segmentos de diarización: inicio, fin, hablante | Audio y video |
-| `*.txt` | TXT | Transcripción etiquetada por hablante | Audio y video |
-| `*_minuta.txt` | Markdown | Minuta generada por IA | Si se marcó "Generate Minutes with AI" |
-| `*_minuta_docx.docx` | DOCX | Minuta en formato Word | Si se marcó "Generate Minutes with AI" |
-
-### Formato de la transcripción (.txt)
-
-```
-[00:00:05 --> 00:00:12] SPEAKER_00: Buenos días a todos, vamos a comenzar la reunión.
-[00:00:13 --> 00:00:28] SPEAKER_01: Perfecto, los temas de hoy son el avance del proyecto...
-[00:00:29 --> 00:00:45] SPEAKER_00: Exacto, empecemos con el estado del sprint...
-```
-
----
-
-## 15. Preguntas frecuentes y solución de problemas
+## 12. Preguntas frecuentes y solución de problemas
 
 ### El token de Hugging Face aparece en rojo
 
@@ -499,10 +428,6 @@ Dependiendo del tipo de archivo enviado y las opciones seleccionadas, se generar
 - Revisar carpeta de spam
 - El correo de notificaciones es `tools-infinitechcr@finplatechcr.com` — agregar a contactos de confianza
 
-### Los archivos ya no están disponibles para descarga
-
-Los archivos se eliminan automáticamente **6 horas después de ser generados**. Descargarlos antes o asegurarse de que estén adjuntos en el correo de notificación de finalización.
-
 ### ¿Puedo procesar varios archivos al mismo tiempo?
 
 Sí. La aplicación acepta hasta **2 trabajos simultáneos** en total (entre todos los usuarios). Si ya hay 2 en curso, el trabajo entrará a la cola y comenzará automáticamente cuando haya capacidad disponible.
@@ -521,5 +446,3 @@ Para mejorar resultados, grabar en un ambiente con poco ruido de fondo y evitar 
 No. Los tokens de Hugging Face y Ollama quedan guardados en la cuenta del usuario. Solo se deben ingresar nuevamente si se crean nuevos tokens (por ejemplo, por compromiso de seguridad).
 
 ---
-
-*Manual generado para Audio-to-Minutes v1.0 — Infinite Computer Solutions*
