@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Audio-to-Minutes — Manual de Usuario | Infinite</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ── Reset ── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden}
+body{font-family:'Poppins',system-ui,sans-serif;background:#0B2A4E;color:#1a2b3c;display:flex;flex-direction:column}
+
+/* ── Variables ── */
+:root{
+  --navy:#0B2A4E;
+  --navy-dark:#071e38;
+  --teal:#00A3C4;
+  --teal-light:#33C1DC;
+  --accent:#00d4aa;
+  --slide-bg:#ffffff;
+  --bg-alt:#f7fafc;
+  --text:#1a2b3c;
+  --text-muted:#5a7184;
+  --border:#d1dce8;
+  --warn-bg:#fff8e1;
+  --warn-bdr:#ffcc02;
+  --code-bg:#1e2d3d;
+  --code-txt:#a8d8ea;
+}
+
+/* ═══════════════════════════════════════
+   HEADER — 10vh
+═══════════════════════════════════════ */
+header{
+  height:10vh;min-height:56px;
+  background:var(--navy-dark);
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 2rem;flex-shrink:0;
+  border-bottom:2px solid var(--teal);
+  z-index:100;
+}
+.hdr-logo{display:flex;align-items:center;gap:10px;text-decoration:none}
+.logo-mark{
+  width:34px;height:34px;background:var(--teal);border-radius:7px;
+  display:flex;align-items:center;justify-content:center;
+  font-weight:700;font-size:17px;color:#fff;letter-spacing:-1px;flex-shrink:0;
+}
+.logo-txt{color:#fff;font-size:1rem;font-weight:600;letter-spacing:.4px;white-space:nowrap}
+.logo-txt span{color:var(--teal);font-weight:300}
+.hdr-center{color:rgba(255,255,255,.65);font-size:.82rem;font-weight:400;text-align:center;letter-spacing:.3px}
+.hdr-right{}
+.slide-badge{
+  background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);
+  color:rgba(255,255,255,.85);padding:4px 14px;border-radius:20px;
+  font-size:.75rem;font-weight:600;letter-spacing:.5px;
+}
+
+/* ═══════════════════════════════════════
+   SLIDES WRAPPER — 80vh
+═══════════════════════════════════════ */
+.slides-wrapper{height:80vh;flex:0 0 80vh;position:relative;overflow:hidden;background:#f0f4f8}
+.slide{position:absolute;top:0;left:0;width:100%;height:100%;display:none;flex-direction:column;background:var(--slide-bg)}
+.slide.active{display:flex}
+
+/* ── Cover slide ── */
+.slide-cover{
+  background:linear-gradient(135deg,var(--navy-dark) 0%,var(--navy) 55%,#0d3d6e 100%);
+  color:#fff;align-items:center;justify-content:center;text-align:center;
+}
+.slide-cover::before{
+  content:'';position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse at 15% 60%,rgba(0,163,196,.18) 0%,transparent 55%),
+             radial-gradient(ellipse at 85% 20%,rgba(0,212,170,.12) 0%,transparent 50%);
+}
+.cover-inner{position:relative;z-index:1;padding:2rem}
+.cover-eye{font-size:.75rem;font-weight:600;letter-spacing:3px;text-transform:uppercase;color:var(--teal);margin-bottom:.9rem}
+.cover-title{font-size:clamp(2.4rem,5vw,3.8rem);font-weight:700;line-height:1.1;letter-spacing:-1.5px;margin-bottom:.4rem}
+.cover-title span{color:var(--teal)}
+.cover-div{width:56px;height:3px;background:linear-gradient(90deg,var(--teal),var(--accent));border-radius:2px;margin:.9rem auto}
+.cover-sub{font-size:clamp(.95rem,2vw,1.25rem);font-weight:300;color:rgba(255,255,255,.72);margin-bottom:1.5rem}
+.cover-tag{
+  font-size:.82rem;color:rgba(255,255,255,.5);
+  background:rgba(255,255,255,.07);padding:7px 20px;border-radius:20px;
+  border:1px solid rgba(255,255,255,.12);display:inline-block;
+}
+
+/* ── Content slide layout ── */
+.slide-hdr{
+  padding:.75rem 2rem .6rem;
+  border-bottom:2px solid var(--teal);
+  background:linear-gradient(180deg,#f2f7fb 0%,#fff 100%);
+  flex-shrink:0;
+}
+.slide-num{font-size:.65rem;font-weight:700;letter-spacing:2.5px;text-transform:uppercase;color:var(--teal);margin-bottom:1px}
+.slide-ttl{font-size:clamp(1.05rem,2.5vw,1.5rem);font-weight:700;color:var(--navy);line-height:1.2}
+.slide-body{flex:1;overflow-y:auto;padding:1.1rem 2rem;scroll-behavior:smooth}
+.slide-body::-webkit-scrollbar{width:4px}
+.slide-body::-webkit-scrollbar-track{background:#eef2f7}
+.slide-body::-webkit-scrollbar-thumb{background:var(--teal);border-radius:2px}
+
+/* ═══════════════════════════════════════
+   CONTENT ELEMENTS
+═══════════════════════════════════════ */
+h3{font-size:.95rem;font-weight:600;color:var(--navy);margin:1.1rem 0 .5rem;padding-left:9px;border-left:3px solid var(--teal)}
+h3:first-child{margin-top:0}
+h4{font-size:.88rem;font-weight:600;color:var(--navy);margin:.85rem 0 .35rem}
+p{font-size:.875rem;line-height:1.65;color:var(--text);margin-bottom:.65rem}
+p:last-child{margin-bottom:0}
+ul,ol{margin:.4rem 0 .65rem 1.35rem;font-size:.855rem;line-height:1.7;color:var(--text)}
+li{margin-bottom:.18rem}
+strong{color:var(--navy);font-weight:600}
+em{font-style:italic;color:var(--text-muted)}
+
+code{
+  font-family:'JetBrains Mono','Courier New',monospace;font-size:.8em;
+  background:#e6eff8;color:#0066a1;padding:1px 6px;border-radius:4px;border:1px solid #c5d8ec;
+}
+pre{
+  background:var(--code-bg);color:var(--code-txt);padding:.9rem 1.2rem;
+  border-radius:8px;font-family:'JetBrains Mono','Courier New',monospace;
+  font-size:.8rem;line-height:1.6;overflow-x:auto;margin:.65rem 0;
+  border:1px solid rgba(0,163,196,.2);
+}
+pre code{background:none;color:inherit;padding:0;border:none;font-size:inherit}
+
+/* Tables */
+table{width:100%;border-collapse:collapse;font-size:.82rem;margin:.65rem 0;border-radius:8px;overflow:hidden;box-shadow:0 1px 6px rgba(0,0,0,.08)}
+thead tr{background:var(--navy);color:#fff}
+thead th{padding:9px 13px;text-align:left;font-weight:600;font-size:.77rem;letter-spacing:.3px}
+tbody tr:nth-child(even){background:#f0f6fb}
+tbody tr:hover{background:#deedf8;transition:background .12s}
+tbody td{padding:7px 13px;border-bottom:1px solid var(--border);color:var(--text);vertical-align:top;line-height:1.5}
+
+/* Blockquote / warning */
+blockquote{
+  background:var(--warn-bg);border-left:4px solid var(--warn-bdr);border-radius:0 7px 7px 0;
+  padding:9px 15px;margin:.65rem 0;font-size:.83rem;line-height:1.6;color:#5a4000;
+}
+
+/* URL box */
+.url-box{
+  background:var(--code-bg);color:#7ed8f0;padding:.7rem 1.2rem;
+  border-radius:8px;font-family:'JetBrains Mono',monospace;font-size:1.05rem;font-weight:500;
+  text-align:center;margin:.65rem 0;letter-spacing:.5px;border:1px solid rgba(0,163,196,.3);
+}
+
+/* Info box */
+.info-box{
+  background:rgba(0,163,196,.07);border:1px solid rgba(0,163,196,.22);border-radius:8px;
+  padding:10px 15px;font-size:.83rem;color:var(--navy);margin:.65rem 0;
+  display:flex;gap:9px;align-items:flex-start;
+}
+.info-icon{flex-shrink:0;font-size:1.05rem;margin-top:1px}
+
+/* Images */
+.slide-img{
+  max-width:100%;max-height:240px;object-fit:contain;border-radius:7px;
+  border:1px solid var(--border);cursor:zoom-in;display:block;margin:.5rem auto;
+  transition:transform .18s,box-shadow .18s;box-shadow:0 2px 8px rgba(0,0,0,.1);
+}
+.slide-img:hover{transform:scale(1.025);box-shadow:0 6px 18px rgba(0,0,0,.18)}
+.img-cap{font-size:.7rem;color:var(--text-muted);text-align:center;margin:-2px 0 .45rem;font-style:italic}
+
+/* Grid layouts */
+.img-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.65rem;margin:.65rem 0}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:1.4rem;align-items:start}
+.four-col{display:grid;grid-template-columns:repeat(4,1fr);gap:.6rem;margin:.65rem 0}
+
+/* Browser card */
+.browser-card{
+  background:rgba(0,163,196,.07);border:1px solid rgba(0,163,196,.2);border-radius:8px;
+  padding:12px 8px;text-align:center;font-size:.82rem;font-weight:500;color:var(--navy);
+  display:flex;flex-direction:column;align-items:center;gap:4px;
+}
+.browser-card .ico{font-size:1.6rem}
+
+/* Flow diagram */
+.flow-row{display:flex;align-items:center;flex-wrap:wrap;gap:0;margin:.35rem 0;font-size:.8rem}
+.flow-step{background:var(--navy);color:#fff;padding:5px 12px;border-radius:5px;font-weight:500;white-space:nowrap}
+.flow-step.opt{background:rgba(0,163,196,.15);color:var(--navy);border:1px dashed var(--teal)}
+.flow-arr{color:var(--teal);padding:0 6px;font-size:.9rem}
+
+/* ═══════════════════════════════════════
+   FOOTER — 10vh
+═══════════════════════════════════════ */
+footer{
+  height:10vh;min-height:55px;background:var(--navy-dark);
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 1.5rem;flex-shrink:0;border-top:1px solid rgba(255,255,255,.08);z-index:100;
+}
+.pagination{display:flex;align-items:center;gap:3px}
+.pag-btn{
+  height:30px;min-width:30px;padding:0 7px;
+  background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);
+  color:rgba(255,255,255,.72);border-radius:5px;
+  font-family:'Poppins',sans-serif;font-size:.75rem;font-weight:500;cursor:pointer;
+  transition:all .13s;display:inline-flex;align-items:center;justify-content:center;
+}
+.pag-btn:hover:not([disabled]){background:rgba(0,163,196,.3);border-color:var(--teal);color:#fff}
+.pag-btn.active{background:var(--teal);border-color:var(--teal);color:#fff;font-weight:700}
+.pag-btn[disabled]{opacity:.28;cursor:not-allowed}
+.pag-btn.nav{font-size:.68rem;font-weight:700;letter-spacing:-.5px}
+.pag-ell{color:rgba(255,255,255,.35);padding:0 3px;font-size:.78rem;user-select:none}
+
+.kb-hints{display:flex;gap:10px;align-items:center}
+.kb-hint{display:flex;align-items:center;gap:4px;color:rgba(255,255,255,.45);font-size:.68rem}
+.kb-key{
+  background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.18);border-radius:3px;
+  padding:1px 5px;font-size:.65rem;font-family:'JetBrains Mono',monospace;
+  color:rgba(255,255,255,.65);white-space:nowrap;
+}
+
+/* ═══════════════════════════════════════
+   LIGHTBOX
+═══════════════════════════════════════ */
+#lightbox{
+  position:fixed;inset:0;background:rgba(0,0,0,.93);z-index:9000;
+  display:none;align-items:center;justify-content:center;cursor:zoom-out;
+}
+#lightbox.open{display:flex}
+#lb-img{max-width:92vw;max-height:88vh;object-fit:contain;border-radius:8px;box-shadow:0 20px 80px rgba(0,0,0,.8);cursor:default}
+#lb-close{
+  position:fixed;top:18px;right:22px;width:42px;height:42px;
+  background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.28);border-radius:50%;
+  color:#fff;font-size:1.2rem;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  transition:background .18s;z-index:9001;
+}
+#lb-close:hover{background:rgba(255,255,255,.24)}
+
+/* ═══════════════════════════════════════
+   BLACKOUT
+═══════════════════════════════════════ */
+#blackout{position:fixed;inset:0;background:#000;z-index:8000;display:none;cursor:pointer}
+#blackout.on{display:block}
+</style>
+</head>
+<body>
+
+<!-- ═══════════ HEADER ═══════════ -->
+<header>
+  <div class="hdr-logo">
+    <div class="logo-mark">&#8734;</div>
+    <div class="logo-txt">INFINITE <span>Computer Solutions</span></div>
+  </div>
+  <div class="hdr-center">Audio-to-Minutes &mdash; Manual de Usuario</div>
+  <div class="hdr-right">
+    <span class="slide-badge" id="slideCounter">1 / 13</span>
+  </div>
+</header>
+
+<!-- ═══════════ SLIDES ═══════════ -->
+<main class="slides-wrapper">
+
+<!-- ─── SLIDE 0 · COVER ─── -->
+<div class="slide slide-cover active" id="s0">
+  <div class="cover-inner">
+    <div class="cover-eye">Infinite Computer Solutions</div>
+    <div class="cover-title">Audio-to-<span>Minutes</span></div>
+    <div class="cover-div"></div>
+    <div class="cover-sub">Manual de Usuario</div>
+    <div class="cover-tag">&#127897;&#65039; Transcripciones &amp; Minutas con IA &nbsp;·&nbsp; 100% Local</div>
+  </div>
+</div>
+
+<!-- ─── SLIDE 1 · Acceso ─── -->
+<div class="slide" id="s1">
+  <div class="slide-hdr">
+    <div class="slide-num">Sección 1</div>
+    <div class="slide-ttl">Acceso a la aplicación</div>
+  </div>
+  <div class="slide-body">
+    <p>Ingresar desde cualquier navegador a la siguiente dirección:</p>
+    <div class="url-box">http://10.22.10.174:5001/</div>
+    <p>La aplicación es compatible con los siguientes navegadores:</p>
+    <div class="four-col" style="margin-top:.75rem">
+      <div class="browser-card"><span class="ico">&#127758;</span><strong>Chrome</strong></div>
+      <div class="browser-card"><span class="ico">&#129418;</span><strong>Firefox</strong></div>
+      <div class="browser-card"><span class="ico">&#128309;</span><strong>Edge</strong></div>
+      <div class="browser-card"><span class="ico">&#129524;</span><strong>Safari</strong></div>
+    </div>
+    <div class="info-box" style="margin-top:1rem">
+      <span class="info-icon">&#8505;&#65039;</span>
+      <span>Si no hay sesión activa, el navegador redirigirá automáticamente a la página de registro o inicio de sesión.</span>
+    </div>
+  </div>
+</div>
+
+<!-- ─── SLIDE 2 · Crear cuenta ─── -->
+<div class="slide" id="s2">
+  <div class="slide-hdr">
+    <div class="slide-num">Sección 2</div>
+    <div class="slide-ttl">Crear una cuenta</div>
+  </div>
+  <div class="slide-body">
+    <div class="two-col">
+      <div>
+        <p>Solo se pueden registrar correos con dominio <strong>@infinite.com</strong>. Intentar otro dominio resultará en rechazo.</p>
+        <h3>Pasos</h3>
+        <ol>
+          <li>Ingresar a la URL de la aplicación.</li>
+          <li>Completar el formulario:
+            <ul>
+              <li><strong>Correo electrónico</strong> (debe ser <code>@infinite.com</code>)</li>
+              <li><strong>Contraseña</strong></li>
+              <li><strong>Confirmar contraseña</strong></li>
+            </ul>
+          </li>
+          <li>Presionar <strong>Crear Cuenta</strong>.</li>
+          <li>Hacer clic en el enlace de activación que llegará por correo.</li>
+          <li>Una vez confirmada la cuenta, ya es posible iniciar sesión.</li>
+        </ol>
+        <blockquote>&#9888;&#65039; El enlace de confirmación expira en <strong>24 horas</strong>. Si no se confirma en ese tiempo, se deberá solicitar uno nuevo.</blockquote>
+      </div>
+      <div>
+        <img src="024.png" class="slide-img" alt="Página de registro" title="Clic para ampliar">
+        <div class="img-cap">Página de registro</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ─── SLIDE 3 · Iniciar sesión ─── -->
+<div class="slide" id="s3">
+  <div class="slide-hdr">
+    <div class="slide-num">Sección 3</div>
+    <div class="slide-ttl">Iniciar sesión</div>
+  </div>
+  <div class="slide-body">
+    <p>En la página de login ingresar <strong>correo electrónico</strong> y <strong>contraseña</strong>.</p>
+    <h3>Mensajes de error posibles</h3>
+    <table>
+      <thead><tr><th>Mensaje</th><th>Causa</th></tr></thead>
+      <tbody>
+        <tr><td><em>"Invalid email or password"</em></td><td>Credenciales incorrectas</td></tr>
+        <tr><td><em>"Please confirm your email first"</em></td><td>La cuenta no ha sido confirmada por correo</td></tr>
+      </tbody>
+    </table>
+    <div class="info-box" style="margin-top:1rem">
+      <span class="info-icon">&#128274;</span>
+      <span>Las contraseñas se almacenan cifradas. Ningún administrador puede ver una contraseña en texto plano.</span>
+    </div>
+  </div>
+</div>
+
+<!-- ─── SLIDE 4 · Recuperar contraseña ─── -->
+<div class="slide" id="s4">
+  <div class="slide-hdr">
+    <div class="slide-num">Sección 4</div>
+    <div class="slide-ttl">Recuperar contraseña</div>
+  </div>
+  <div class="slide-body">
+    <ol>
+      <li>En la página de login, hacer clic en <strong>"Forgot password"</strong>.</li>
+      <li>Ingresar el correo electrónico de la cuenta.</li>
+      <li>El sistema enviará un enlace de restablecimiento.</li>
+      <li>Hacer clic en el enlace e ingresar la nueva contraseña dos veces.</li>
+    </ol>
+    <blockquote>&#9888;&#65039; El enlace de restablecimiento expira en <strong>30 minutos</strong>. Si expira, repetir el proceso desde el paso 1.</blockquote>
+    <div class="info-box" style="margin-top:.75rem">
+      <span class="info-icon">&#128272;</span>
+      <span>Por seguridad, el sistema envía el correo independientemente de si la dirección existe o no en la base de datos, para evitar enumeración de usuarios.</span>
+    </div>
+  </div>
+</div>
+
+<!-- ─── SLIDE 5 · Hugging Face ─── -->
+<div class="slide" id="s5">
+  <div class="slide-hdr">
+    <div class="slide-num">Sección 5</div>
+    <div class="slide-ttl">Configurar Hugging Face</div>
+  </div>
+  <div class="slide-body">
+    <p>Hugging Face aloja los modelos de diarización de hablantes. Se necesita un token de acceso. <strong>Este proceso se realiza una sola vez por usuario.</strong></p>
+
+    <h3>5.1 Crear cuenta en Hugging Face</h3>
+    <p>Ir a <strong>huggingface.co/join</strong>, completar el formulario y confirmar el correo.</p>
+    <div class="img-grid">
+      <div><img src="001.png" class="slide-img" alt="Página de inicio HF" title="Clic para ampliar"><div class="img-cap">Página de inicio</div></div>
+      <div><img src="004.png" class="slide-img" alt="Completar perfil" title="Clic para ampliar"><div class="img-cap">Completar el perfil</div></div>
+      <div><img src="005.png" class="slide-img" alt="Correo de confirmación" title="Clic para ampliar"><div class="img-cap">Correo de confirmación</div></div>
+    </div>
+
+    <h3>5.2 Aceptar <code>speaker-diarization-3.1</code></h3>
+    <p>Buscar el modelo en HF, hacer clic en <strong>"Agree and access repository"</strong> y completar el formulario.</p>
+    <div class="img-grid">
+      <div><img src="006.png" class="slide-img" alt="Búsqueda del modelo" title="Clic para ampliar"><div class="img-cap">Buscar el modelo</div></div>
+      <div><img src="007.png" class="slide-img" alt="Página del modelo" title="Clic para ampliar"><div class="img-cap">Página del modelo</div></div>
+      <div><img src="008.png" class="slide-img" alt="Aceptar acceso" title="Clic para ampliar"><div class="img-cap">Aceptar acceso</div></div>
+      <div><img src="009.png" class="slide-img" alt="Completar formulario" title="Clic para ampliar"><div class="img-cap">Completar formulario</div></div>
+    </div>
+
+    <h3>5.3 Aceptar <code>segmentation-3.0</code></h3>
+    <p>Repetir el mismo proceso. <strong>Ambos modelos deben estar aprobados.</strong></p>
+    <div class="img-grid">
+      <div><img src="010.png" class="slide-img" alt="segmentation-3.0" title="Clic para ampliar"><div class="img-cap">segmentation-3.0</div></div>
+      <div><img src="011.png" class="slide-img" alt="Aceptar segmentation" title="Clic para ampliar"><div class="img-cap">Aceptar acceso</div></div>
+    </div>
+
+    <h3>5.4 Generar token de acceso</h3>
+    <p>Ir a <strong>huggingface.co/settings/tokens</strong> → <strong>New token</strong> → tipo <strong>read</strong> → crear.</p>
+    <div class="img-grid">
+      <div><img src="013.png" class="slide-img" alt="Access Tokens" title="Clic para ampliar"><div class="img-cap">Sección Access Tokens</div></div>
+      <div><img src="015.png" class="slide-img" alt="Crear token" title="Clic para ampliar"><div class="img-cap">Nuevo token</div></div>
+      <div><img src="016.png" class="slide-img" alt="Nombre del token" title="Clic para ampliar"><div class="img-cap">Nombre y creación</div></div>
+    </div>
+    <blockquote>&#9888;&#65039; <strong>MUY IMPORTANTE:</strong> El token solo se muestra <strong>una sola vez</strong>. Copiarlo y guardarlo en un lugar seguro antes de cerrar la ventana.</blockquote>
+
+    <h3>5.5 Ingresar el token en la aplicación</h3>
+    <div class="two-col">
+      <div>
+        <p>Pegar el token en el campo <strong>"Hugging Face Token"</strong>. Validación en tiempo real:</p>
+        <ul>
+          <li>&#9989; <strong>Verde:</strong> formato válido (empieza con <code>hf_</code>, &ge; 20 caracteres)</li>
+          <li>&#10060; <strong>Rojo:</strong> formato inválido</li>
+        </ul>
+        <p>El token queda guardado en la cuenta — no es necesario ingresarlo en cada sesión.</p>
+      </div>
+      <div>
+        <img src="017.png" class="slide-img" alt="Campo HF Token" title="Clic para ampliar">
+        <div class="img-cap">Campo Hugging Face Token en la app</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ─── SLIDE 6 · Ollama ─── -->
+<div class="slide" id="s6">
+  <div class="slide-hdr">
+    <div class="slide-num">Sección 6</div>
+    <div class="slide-ttl">Configurar Ollama</div>
+  </div>
+  <div class="slide-body">
+    <div class="info-box">
+      <span class="info-icon">&#8505;&#65039;</span>
+      <span>Ollama es necesario <strong>únicamente</strong> para generar minutas con IA. Si solo se necesita la transcripción, este paso puede omitirse.</span>
+    </div>
+
+    <h3>6.1 Crear cuenta en Ollama</h3>
+    <p>Ir a <strong>ollama.com</strong> → menú hamburguesa (&#9776;) → <strong>Sign In</strong> o <strong>Sign Up</strong>.</p>
+    <div class="img-grid">
+      <div><img src="018.png" class="slide-img" alt="Menú Ollama" title="Clic para ampliar"><div class="img-cap">Menú hamburguesa</div></div>
+      <div><img src="019.png" class="slide-img" alt="Sign In" title="Clic para ampliar"><div class="img-cap">Sign In</div></div>
+      <div><img src="020.png" class="slide-img" alt="Sign Up" title="Clic para ampliar"><div class="img-cap">Sign Up</div></div>
+    </div>
+
+    <h3>6.2 Generar el API Key</h3>
+    <p>Ir a <strong>ollama.com/settings/keys</strong> → <strong>New API Key</strong> → ingresar nombre → confirmar.</p>
+    <div class="img-grid">
+      <div><img src="021.png" class="slide-img" alt="API Keys" title="Clic para ampliar"><div class="img-cap">Sección API Keys</div></div>
+      <div><img src="022.png" class="slide-img" alt="Crear API Key" title="Clic para ampliar"><div class="img-cap">Crear API Key</div></div>
+      <div><img src="023.png" class="slide-img" alt="Key generado" title="Clic para ampliar"><div class="img-cap">Key generado</div></div>
+    </div>
+    <blockquote>&#9888;&#65039; El API Key solo se muestra <strong>una sola vez</strong>. Guardarlo antes de cerrar la ventana.</blockquote>
+
+    <h3>6.3 Ingresar el API Key en la aplicación</h3>
+    <p>Marcar la casilla <strong>"Generate Minutes with AI"</strong> para habilitar el campo <strong>"Ollama Token"</strong>. Pegar el API Key allí. Queda guardado para sesiones futuras.</p>
+  </div>
+</div>
+
+<!-- ─── SLIDE 7 · Interfaz principal ─── -->
+<div class="slide" id="s7">
+  <div class="slide-hdr">
+    <div class="slide-num">Sección 7</div>
+    <div class="slide-ttl">Interfaz principal</div>
+  </div>
+  <div class="slide-body">
+    <p>Una vez con sesión activa, la pantalla principal muestra las siguientes secciones:</p>
+    <table>
+      <thead><tr><th>Sección</th><th>Descripción</th></tr></thead>
+      <tbody>
+        <tr><td><strong>&#128193; Upload File</strong></td><td>Zona de carga por arrastre o selección de archivo</td></tr>
+        <tr><td><strong>&#9881;&#65039; Configuration</strong></td><td>Parámetros del procesamiento: modelos, tokens, plantilla, correos</td></tr>
+        <tr><td><strong>&#9654;&#65039; Process file</strong></td><td>Botón para iniciar (se habilita cuando la configuración es válida)</td></tr>
+        <tr><td><strong>&#128203; Execution Log</strong></td><td>Registro en tiempo real del progreso del proceso</td></tr>
+        <tr><td><strong>&#128229; Download Results</strong></td><td>Archivos generados disponibles para descarga</td></tr>
+        <tr><td><strong>&#128193; My Files</strong></td><td>Historial de archivos con opciones de descarga y eliminación</td></tr>
+      </tbody>
+    </table>
+    <div class="info-box" style="margin-top:.75rem">
+      <span class="info-icon">&#127760;</span>
+      <span>En la esquina superior derecha se muestra el correo del usuario activo, el botón <strong>Logout</strong> y el selector de idioma: &#127482;&#127480; Inglés / &#127466;&#127480; Español.</span>
+    </div>
+  </div>
+</div>
+
+<!-- ─── SLIDE 8 · Subir archivo ─── -->
+<div class="slide" id="s8">
+  <div class="slide-hdr">
+    <div class="slide-num">Sección 8</div>
+    <div class="slide-ttl">Subir y procesar un archivo</div>
+  </div>
+  <div class="slide-body">
+    <div class="two-col">
+      <div>
+        <h3>Tipos de archivo aceptados</h3>
+        <table>
+          <thead><tr><th>Tipo</th><th>Extensiones</th></tr></thead>
+          <tbody>
+            <tr><td><strong>&#127909; Video</strong></td><td><code>.mp4</code> <code>.avi</code> <code>.mov</code> <code>.mkv</code> <code>.flv</code> <code>.wmv</code> <code>.webm</code></td></tr>
+            <tr><td><strong>&#127925; Audio</strong></td><td><code>.wav</code> <code>.mp3</code> <code>.ogg</code> <code>.flac</code> <code>.m4a</code></td></tr>
+            <tr><td><strong>&#128196; Documento</strong></td><td><code>.docx</code> <code>.md</code> <code>.txt</code></td></tr>
+          </tbody>
+        </table>
+        <p style="margin-top:.5rem"><strong>Tamaño máximo:</strong> 5 GB por archivo.</p>
+        <h3>Flujo de procesamiento</h3>
+        <div class="flow-row"><span class="flow-step">Video</span><span class="flow-arr">&#8594;</span><span class="flow-step">Extraer audio</span><span class="flow-arr">&#8594;</span><span class="flow-step">Diarizar</span><span class="flow-arr">&#8594;</span><span class="flow-step">Transcribir</span><span class="flow-arr">&#8594;</span><span class="flow-step opt">Minutas</span></div>
+        <div class="flow-row" style="margin-top:.3rem"><span class="flow-step">Audio</span><span class="flow-arr">&#8594;</span><span class="flow-step">Diarizar</span><span class="flow-arr">&#8594;</span><span class="flow-step">Transcribir</span><span class="flow-arr">&#8594;</span><span class="flow-step opt">Minutas</span></div>
+        <div class="flow-row" style="margin-top:.3rem"><span class="flow-step">Documento</span><span class="flow-arr">&#8594;</span><span class="flow-step opt">Minutas</span></div>
+      </div>
+      <div>
+        <img src="025.png" class="slide-img" alt="Zona de carga" title="Clic para ampliar">
+        <div class="img-cap">Zona de carga de archivos</div>
+        <blockquote style="margin-top:.75rem">Los videos tardan más porque incluyen extracción de audio. Los documentos son los más rápidos — van directo a minutas.</blockquote>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ─── SLIDE 9 · Configuración ─── -->
+<div class="slide" id="s9">
+  <div class="slide-hdr">
+    <div class="slide-num">Sección 9</div>
+    <div class="slide-ttl">Configuración del procesamiento</div>
+  </div>
+  <div class="slide-body">
+    <h3>9.1 Modelo de Whisper</h3>
+    <div class="two-col">
+      <table>
+        <thead><tr><th>Modelo</th><th>Velocidad</th><th>Precisión</th></tr></thead>
+        <tbody>
+          <tr><td><strong>tiny</strong></td><td>Muy rápido</td><td>Básica</td></tr>
+          <tr><td><strong>base</strong> &#11088;</td><td>Rápido</td><td>Buena</td></tr>
+          <tr><td><strong>small</strong></td><td>Moderado</td><td>Mejor</td></tr>
+          <tr><td><strong>medium</strong></td><td>Lento</td><td>Alta</td></tr>
+          <tr><td><strong>large</strong></td><td>Muy lento</td><td>Máxima</td></tr>
+        </tbody>
+      </table>
+      <div><img src="026.png" class="slide-img" alt="Selector Whisper" title="Clic para ampliar"><div class="img-cap">Selector de modelo Whisper</div></div>
+    </div>
+    <blockquote>La calidad del audio es el factor más determinante. Un <code>base</code> con buena grabación puede superar a un <code>large</code> con audio deficiente.</blockquote>
+
+    <h3>9.2 Hugging Face Token</h3>
+    <p>Obligatorio para audio y video. Validación en tiempo real: &#9989; verde (válido) / &#10060; rojo (inválido). Ver Sección 5.</p>
+
+    <h3>9.3 Generar minutas con IA</h3>
+    <p>Marcar <strong>"Generate Minutes with AI"</strong> habilita: Ollama Token, Modelo de IA y Plantilla. Sin esta casilla, solo se genera la transcripción.</p>
+
+    <h3>9.4 Modelo de IA para minutas</h3>
+    <div class="two-col">
+      <table>
+        <thead><tr><th>Modelo</th><th>Tamaño</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Qwen3-VL</strong> &#11088;</td><td>235B</td></tr>
+          <tr><td>GPT-OSS</td><td>120B</td></tr>
+          <tr><td>Llama 3.2</td><td>90B</td></tr>
+          <tr><td>Mistral Large</td><td>123B</td></tr>
+        </tbody>
+      </table>
+      <div><img src="028.png" class="slide-img" alt="Selector modelo IA" title="Clic para ampliar"><div class="img-cap">Selector de modelo de IA</div></div>
+    </div>
+
+    <h3>9.5 Plantilla de minuta</h3>
+    <div class="two-col">
+      <div>
+        <p>Elegir de la biblioteca (13 plantillas disponibles) o subir un archivo <code>.txt</code> / <code>.md</code> propio.</p>
+        <blockquote>&#9888;&#65039; Una plantilla personalizada tiene <strong>prioridad</strong> sobre la selección de la biblioteca.</blockquote>
+        <p style="font-size:.8rem">Plantillas: General, Retrospectiva, Proveedor, 1:1, Team Sync, Sprint Planning, Diseño técnico, Requerimientos, Stakeholders, Pipelines de datos, Dashboards, Despliegues y Postmortem.</p>
+      </div>
+      <div><img src="027.png" class="slide-img" alt="Biblioteca de plantillas" title="Clic para ampliar"><div class="img-cap">Biblioteca de plantillas</div></div>
+    </div>
+
+    <h3>9.6 Correos de notificación</h3>
+    <p>La aplicación notifica al correo del usuario activo. Para agregar destinatarios adicionales, escribir el correo en <strong>"Additional email"</strong> y hacer clic en <strong>"Add Email"</strong>. Solo se aceptan correos <strong>@infinite.com</strong>.</p>
+  </div>
+</div>
+
+<!-- ─── SLIDE 10 · Monitoreo ─── -->
+<div class="slide" id="s10">
+  <div class="slide-hdr">
+    <div class="slide-num">Sección 10</div>
+    <div class="slide-ttl">Monitoreo del proceso</div>
+  </div>
+  <div class="slide-body">
+    <h3>10.1 Iniciar el proceso</h3>
+    <p>Hacer clic en <strong>"Process file"</strong>. El botón se habilita solo cuando hay un archivo seleccionado y el token de HF tiene formato válido.</p>
+    <h3>10.2 Cola de procesamiento</h3>
+    <div class="info-box">
+      <span class="info-icon">&#9203;</span>
+      <span>La aplicación procesa <strong>hasta 2 trabajos simultáneamente</strong>. Si hay 2 en curso, el trabajo entra a cola FIFO y se notifica la posición por correo.</span>
+    </div>
+    <h3>10.3 Registro en tiempo real</h3>
+    <p>La sección <strong>"Execution Log"</strong> muestra el progreso con formato <code>[HH:MM:SS] mensaje</code>:</p>
+    <pre>[10:05:01] Starting process...
+[10:05:02] Starting speaker diarization...
+[10:07:15] Diarization completed.
+[10:07:16] Starting transcription (model: base)...
+[10:12:40] Transcription completed.
+[10:12:41] Generating AI minutes...
+[10:13:10] Minutes generation completed.
+[10:13:11] Process completed. The code took 488.3 seconds.</pre>
+    <h3>10.4 Archivos generados</h3>
+    <table>
+      <thead><tr><th>Archivo</th><th>Formato</th><th>Descripción</th></tr></thead>
+      <tbody>
+        <tr><td><code>*_resultado.mp3</code></td><td>MP3</td><td>Audio extraído (solo video)</td></tr>
+        <tr><td><code>*_resultado.wav</code></td><td>WAV</td><td>Audio extraído (solo video)</td></tr>
+        <tr><td><code>*.csv</code></td><td>CSV</td><td>Segmentos de diarización</td></tr>
+        <tr><td><code>*.txt</code></td><td>TXT</td><td>Transcripción etiquetada por hablante</td></tr>
+        <tr><td><code>*_minuta.txt</code></td><td>Markdown</td><td>Minuta generada por IA</td></tr>
+        <tr><td><code>*_minuta_docx.docx</code></td><td>DOCX</td><td>Minuta en formato Word</td></tr>
+      </tbody>
+    </table>
+    <blockquote>&#9888;&#65039; Los archivos se eliminan automáticamente <strong>6 horas después</strong> de ser generados. Descargarlos a tiempo o asegurarse de que lleguen adjuntos por correo.</blockquote>
+  </div>
+</div>
+
+<!-- ─── SLIDE 11 · Notificaciones ─── -->
+<div class="slide" id="s11">
+  <div class="slide-hdr">
+    <div class="slide-num">Sección 11</div>
+    <div class="slide-ttl">Notificaciones por correo</div>
+  </div>
+  <div class="slide-body">
+    <p>La aplicación envía correos automáticos en tres momentos clave:</p>
+    <table>
+      <thead><tr><th>Evento</th><th>Asunto</th><th>Contenido</th></tr></thead>
+      <tbody>
+        <tr><td><strong>&#128993; Inicio</strong></td><td><code>Processing started for {archivo}</code></td><td>Confirmación de inicio y posición en cola</td></tr>
+        <tr><td><strong>&#128994; Éxito</strong></td><td><code>{archivo} processed successfully</code></td><td>Archivos adjuntos si &lt; 20 MB; enlaces si &gt; 20 MB</td></tr>
+        <tr><td><strong>&#128308; Error</strong></td><td><code>Processing failed for {archivo}</code></td><td>Descripción del error para diagnóstico</td></tr>
+      </tbody>
+    </table>
+    <div class="info-box" style="margin-top:.75rem">
+      <span class="info-icon">&#128231;</span>
+      <div>
+        <p style="margin-bottom:.3rem">Remitente: <code>tools-infinitechcr@finplatechcr.com</code></p>
+        <p style="margin-bottom:0">Agregar este remitente a contactos de confianza para evitar que los correos caigan en spam.</p>
+      </div>
+    </div>
+    <div class="info-box">
+      <span class="info-icon">&#128161;</span>
+      <span>Si se realizará la minuta de una reunión, agregar en copia a los demás participantes. Así todos reciben los resultados sin reenvíos y se optimiza el uso del servidor — <strong>un solo proceso por reunión</strong>.</span>
+    </div>
+  </div>
+</div>
+
+<!-- ─── SLIDE 12 · FAQ ─── -->
+<div class="slide" id="s12">
+  <div class="slide-hdr">
+    <div class="slide-num">Sección 12</div>
+    <div class="slide-ttl">Preguntas frecuentes y solución de problemas</div>
+  </div>
+  <div class="slide-body">
+    <h3>El token de Hugging Face aparece en rojo</h3>
+    <ul>
+      <li>Verificar que empiece con <code>hf_</code> y tenga al menos 20 caracteres.</li>
+      <li>No usar el texto de ejemplo del placeholder.</li>
+      <li>Si fue copiado con espacios, borrar y pegar de nuevo.</li>
+    </ul>
+    <h3>El proceso falló</h3>
+    <ol>
+      <li>Revisar el <strong>Execution Log</strong> para ver el error específico.</li>
+      <li>Verificar que el archivo no esté dañado.</li>
+      <li>Confirmar que se aceptaron ambos modelos en HF: <code>speaker-diarization-3.1</code> y <code>segmentation-3.0</code>.</li>
+      <li>Probar con un archivo más pequeño para descartar problemas de recursos.</li>
+    </ol>
+    <h3>No llegó el correo de confirmación de cuenta</h3>
+    <ul>
+      <li>Revisar la carpeta de spam o correo no deseado.</li>
+      <li>El enlace expira en 24 horas — si venció, intentar el registro nuevamente.</li>
+    </ul>
+    <h3>No recibo las notificaciones</h3>
+    <ul>
+      <li>Revisar carpeta de spam.</li>
+      <li>Agregar <code>tools-infinitechcr@finplatechcr.com</code> a contactos de confianza.</li>
+    </ul>
+    <h3>¿Puedo procesar varios archivos simultáneamente?</h3>
+    <p>Sí, hasta <strong>2 trabajos</strong> en total entre todos los usuarios. Los adicionales quedan en cola automática.</p>
+    <h3>La transcripción no separó bien los hablantes</h3>
+    <p>La diarización depende de la calidad del audio. Usar micrófonos cercanos al hablante, evitar ruido de fondo y no hablar simultáneamente mejora los resultados.</p>
+    <h3>¿Necesito ingresar mis tokens en cada sesión?</h3>
+    <p>No. Quedan guardados en la cuenta y se cargan automáticamente al iniciar sesión.</p>
+  </div>
+</div>
+
+</main>
+
+<!-- ═══════════ FOOTER ═══════════ -->
+<footer>
+  <div class="pagination" id="pagination"></div>
+  <div class="kb-hints">
+    <div class="kb-hint"><span class="kb-key">&#8592; &#8594;</span><span>navegar</span></div>
+    <div class="kb-hint"><span class="kb-key">PgUp PgDn</span><span>navegar</span></div>
+    <div class="kb-hint"><span class="kb-key">F</span><span>pantalla completa</span></div>
+    <div class="kb-hint"><span class="kb-key">.</span><span>pausa (fullscreen)</span></div>
+  </div>
+</footer>
+
+<!-- ═══════════ LIGHTBOX ═══════════ -->
+<div id="lightbox">
+  <button id="lb-close" title="Cerrar (Esc)">&#x2715;</button>
+  <img id="lb-img" src="" alt="">
+</div>
+
+<!-- ═══════════ BLACKOUT ═══════════ -->
+<div id="blackout"></div>
+
+<!-- ═══════════ JAVASCRIPT ═══════════ -->
+<script>
+(function(){
+  'use strict';
+
+  var TOTAL = 13;
+  var cur = 0;
+  var blackoutOn = false;
+  var inFullscreen = false;
+
+  var allSlides  = document.querySelectorAll('.slide');
+  var pagEl      = document.getElementById('pagination');
+  var counterEl  = document.getElementById('slideCounter');
+  var lightbox   = document.getElementById('lightbox');
+  var lbImg      = document.getElementById('lb-img');
+  var lbClose    = document.getElementById('lb-close');
+  var blackoutEl = document.getElementById('blackout');
+
+  /* ── Navigation ── */
+  function goTo(n){
+    if(n < 0 || n >= TOTAL) return;
+    allSlides[cur].classList.remove('active');
+    cur = n;
+    allSlides[cur].classList.add('active');
+    updateUI();
+  }
+  function next(){ goTo(cur+1); }
+  function prev(){ goTo(cur-1); }
+  function first(){ goTo(0); }
+  function last(){ goTo(TOTAL-1); }
+
+  /* ── UI ── */
+  function updateUI(){
+    counterEl.textContent = (cur+1) + ' / ' + TOTAL;
+    renderPag();
+  }
+
+  function renderPag(){
+    var c = cur, t = TOTAL;
+    var show = {};
+    show[0] = true;
+    show[t-1] = true;
+    show[c] = true;
+    if(c>0) show[c-1]=true;
+    if(c<t-1) show[c+1]=true;
+    if(c>1) show[c-2]=true;
+    if(c<t-2) show[c+2]=true;
+
+    var sorted = Object.keys(show).map(Number).sort(function(a,b){return a-b;});
+
+    var h = '';
+    h += btn('nav','&#171;&#171;','first()',c===0,'Primera');
+    h += btn('nav','&#8249;','prev()',c===0,'Anterior');
+
+    var prev2 = -1;
+    for(var i=0;i<sorted.length;i++){
+      var p = sorted[i];
+      if(p - prev2 > 1) h += '<span class="pag-ell">&hellip;</span>';
+      h += '<button class="pag-btn'+(p===c?' active':'')+'" onclick="ATM.goTo('+p+')">'+(p+1)+'</button>';
+      prev2 = p;
+    }
+
+    h += btn('nav','&#8250;','next()',c===t-1,'Siguiente');
+    h += btn('nav','&#187;&#187;','last()',c===t-1,'Última');
+
+    pagEl.innerHTML = h;
+  }
+
+  function btn(cls,label,fn,dis,title){
+    return '<button class="pag-btn '+cls+'" onclick="ATM.'+fn+'"'+(dis?' disabled':'')+' title="'+title+'">'+label+'</button>';
+  }
+
+  /* ── Lightbox ── */
+  function openLB(src,alt){
+    lbImg.src = src;
+    lbImg.alt = alt||'';
+    lightbox.classList.add('open');
+  }
+  function closeLB(){
+    lightbox.classList.remove('open');
+    lbImg.src='';
+  }
+  lbClose.addEventListener('click', closeLB);
+  lightbox.addEventListener('click', function(e){ if(e.target===lightbox) closeLB(); });
+  document.querySelectorAll('.slide-img').forEach(function(img){
+    img.addEventListener('click', function(){ openLB(this.src, this.alt); });
+  });
+
+  /* ── Blackout ── */
+  function toggleBlackout(){
+    blackoutOn = !blackoutOn;
+    blackoutEl.classList.toggle('on', blackoutOn);
+  }
+  blackoutEl.addEventListener('click', function(){ toggleBlackout(); });
+
+  /* ── Fullscreen ── */
+  function toggleFS(){
+    if(!document.fullscreenElement){
+      document.documentElement.requestFullscreen().catch(function(){});
+    } else {
+      document.exitFullscreen().catch(function(){});
+    }
+  }
+  document.addEventListener('fullscreenchange', function(){
+    inFullscreen = !!document.fullscreenElement;
+    if(!inFullscreen && blackoutOn){ blackoutOn=false; blackoutEl.classList.remove('on'); }
+  });
+
+  /* ── Keyboard ── */
+  document.addEventListener('keydown', function(e){
+    if(lightbox.classList.contains('open')){
+      if(e.key==='Escape') closeLB();
+      return;
+    }
+    switch(e.key){
+      case 'ArrowRight': case 'ArrowDown': case 'PageDown':
+        e.preventDefault();
+        if(!blackoutOn) next();
+        break;
+      case 'ArrowLeft': case 'ArrowUp': case 'PageUp':
+        e.preventDefault();
+        if(!blackoutOn) prev();
+        break;
+      case '.':
+        if(inFullscreen){ e.preventDefault(); toggleBlackout(); }
+        break;
+      case 'f': case 'F':
+        e.preventDefault();
+        toggleFS();
+        break;
+      case 'Escape':
+        if(blackoutOn){ blackoutOn=false; blackoutEl.classList.remove('on'); }
+        break;
+    }
+  });
+
+  /* ── Public API ── */
+  window.ATM = { goTo:goTo, next:next, prev:prev, first:first, last:last };
+
+  /* ── Init ── */
+  updateUI();
+})();
+</script>
+</body>
+</html>
