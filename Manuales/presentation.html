@@ -576,43 +576,25 @@ footer{
   </div>
 </div>
 
-<!-- ─── SLIDE 10 · Monitoreo ─── -->
+<!-- ─── SLIDE 10 · Iniciar el proceso ─── -->
 <div class="slide" id="s10">
   <div class="slide-hdr">
     <div class="slide-num">Sección 10</div>
-    <div class="slide-ttl">Monitoreo del proceso</div>
+    <div class="slide-ttl">Iniciar el proceso</div>
   </div>
   <div class="slide-body">
     <h3>10.1 Iniciar el proceso</h3>
-    <p>Hacer clic en <strong>"Process file"</strong>. El botón se habilita solo cuando hay un archivo seleccionado y el token de HF tiene formato válido.</p>
+    <p>Una vez configurado todo, hacer clic en <strong>"Process file"</strong>.</p>
+    <p>El botón se habilitará solo cuando:</p>
+    <ul>
+      <li>Hay un archivo seleccionado</li>
+      <li>El token de Hugging Face tiene formato válido (para archivos de audio/video)</li>
+    </ul>
     <h3>10.2 Cola de procesamiento</h3>
     <div class="info-box">
       <span class="info-icon">&#9203;</span>
-      <span>La aplicación procesa <strong>hasta 2 trabajos simultáneamente</strong>. Si hay 2 en curso, el trabajo entra a cola FIFO y se notifica la posición por correo.</span>
+      <span>La aplicación puede procesar <strong>hasta 2 trabajos simultáneamente</strong>. Si ya hay 2 en curso al enviar un archivo, el trabajo entra a una cola FIFO y se indica la posición. Esta información también llega por correo.</span>
     </div>
-    <h3>10.3 Registro en tiempo real</h3>
-    <p>La sección <strong>"Execution Log"</strong> muestra el progreso con formato <code>[HH:MM:SS] mensaje</code>:</p>
-    <pre>[10:05:01] Starting process...
-[10:05:02] Starting speaker diarization...
-[10:07:15] Diarization completed.
-[10:07:16] Starting transcription (model: base)...
-[10:12:40] Transcription completed.
-[10:12:41] Generating AI minutes...
-[10:13:10] Minutes generation completed.
-[10:13:11] Process completed. The code took 488.3 seconds.</pre>
-    <h3>10.4 Archivos generados</h3>
-    <table>
-      <thead><tr><th>Archivo</th><th>Formato</th><th>Descripción</th></tr></thead>
-      <tbody>
-        <tr><td><code>*_resultado.mp3</code></td><td>MP3</td><td>Audio extraído (solo video)</td></tr>
-        <tr><td><code>*_resultado.wav</code></td><td>WAV</td><td>Audio extraído (solo video)</td></tr>
-        <tr><td><code>*.csv</code></td><td>CSV</td><td>Segmentos de diarización</td></tr>
-        <tr><td><code>*.txt</code></td><td>TXT</td><td>Transcripción etiquetada por hablante</td></tr>
-        <tr><td><code>*_minuta.txt</code></td><td>Markdown</td><td>Minuta generada por IA</td></tr>
-        <tr><td><code>*_minuta_docx.docx</code></td><td>DOCX</td><td>Minuta en formato Word</td></tr>
-      </tbody>
-    </table>
-    <blockquote>&#9888;&#65039; Los archivos se eliminan automáticamente <strong>6 horas después</strong> de ser generados. Descargarlos a tiempo o asegurarse de que lleguen adjuntos por correo.</blockquote>
   </div>
 </div>
 
