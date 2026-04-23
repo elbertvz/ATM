@@ -15,7 +15,7 @@
 7. [Interfaz principal](#7-interfaz-principal)
 8. [Subir y procesar un archivo](#8-subir-y-procesar-un-archivo)
 9. [Configuración del procesamiento](#9-configuración-del-procesamiento)
-10. [Monitoreo del proceso](#10-monitoreo-del-proceso)
+10. [Inicio del proceso](#10-monitoreo-del-proceso)
 11. [Notificaciones por correo](#11-notificaciones-por-correo)
 12. [Preguntas frecuentes y solución de problemas](#12-preguntas-frecuentes-y-solución-de-problemas)
 
