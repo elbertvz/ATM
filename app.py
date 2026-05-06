@@ -316,6 +316,22 @@ def cleanup_uploads(upload_folder: str, max_age_hours: int = 6): # EVZ TIME INTE
     else:
         print(f"[{datetime.now().strftime('%H:%M:%S')}] Cleanup complete. No old files found.")
 
+def _delete_result_files(paths: list) -> None:
+    """
+    Delete result files from disk after they have been sent via email.
+
+    Parameters
+    ----------
+    paths : list
+        File paths to delete.
+    """
+    for path in paths:
+        try:
+            if os.path.exists(path):
+                os.remove(path)
+        except OSError as e:
+            print(f"Could not delete result file {path}: {e}")
+
 # Initialize APScheduler
 scheduler = BackgroundScheduler()
 scheduler.add_job(func=cleanup_uploads, args=[app.config['UPLOAD_FOLDER']], trigger="interval", hours=6) # EVZ TIME INTERVAL {Frequency of cleanup task}
@@ -471,6 +487,7 @@ class UploadFile(Resource):
         try:
             additional_emails = json.loads(request.form.get('additional_emails', '[]'))
             additional_emails = [e.strip() for e in additional_emails if isinstance(e, str) and e.strip()]
+            additional_emails = [e for e in additional_emails if e.lower().endswith('@infinite.com')]
         except (ValueError, TypeError):
             additional_emails = []
 
@@ -640,7 +657,21 @@ class UploadFile(Resource):
                             send_email(user_email, subject, html_body, cc=additional_emails)
                         else:
                             html_body = i18n.t_raw('email_process_complete_body', user_locale, filename=original_filename, results_section='')
-                            send_email(user_email, subject, html_body, cc=additional_emails, attachments=email_attachments)
+                            result_paths = [
+                                path for path in (
+                                    [filepath]
+                                    + [v for k, v in result.items() if isinstance(v, str) and k.endswith('_file')]
+                                )
+                                if path and os.path.exists(path)
+                            ]
+                            _graph_send(
+                                to=user_email,
+                                subject=subject,
+                                html_body=html_body,
+                                cc=additional_emails,
+                                attachments=email_attachments,
+                            )
+                            _delete_result_files(result_paths)
 
                     except Exception as e:
                         user_queue.put(f"[{datetime.now().strftime('%H:%M:%S')}] ERROR: {str(e)}")
