@@ -140,7 +140,7 @@ def generate_minutes_with_ollama(
     if template_content:
         prompt = (
             f"I want you to make detailed meeting minutes of this transcription in MD format. "
-            f"Respond in the same language as the transcription. "
+            f"ALWAYS respond ONLY in English, regardless of the transcription language. "
             f"Use the following template as the structure for the minutes:\n\n"
             f"TEMPLATE:\n{template_content}\n\n"
             f"TRANSCRIPTION:\n{transcription}"
@@ -148,7 +148,7 @@ def generate_minutes_with_ollama(
     else:
         prompt = (
             f"I want you to make detailed meeting minutes of this transcription in MD format. "
-            f"Respond in the same language as the transcription.\n\n"
+            f"ALWAYS respond ONLY in English, regardless of the transcription language.\n\n"
             f"TRANSCRIPTION:\n{transcription}"
         )
 
