@@ -3,10 +3,11 @@ services:
     build: .
     container_name: atm_web_app
     ports:
-      - "5001:5000"
+      - "5001:5000" # Cambia el puerto externo a 5001 para evitar conflictos con otros servicios EVZ
     volumes:
       - ./uploads:/app/uploads
       - ./instance:/app/instance
+      - ./minute_templates:/app/minute_templates 
     environment:
       - FLASK_APP=app.py
       - FLASK_ENV=production
