@@ -1,53 +1,53 @@
-# 📝 Minuta de Reunión: [Nombre del Proyecto / Tema]
+# 📝 Meeting Minutes: [Project Name / Topic]
 
-**Fecha:** [DD/MM/AAAA]  
-**Hora:** -  
-**Ubicación:** [Enlace de Meet/Zoom o Presencial]  
-**Facilitador/Instructor:** [Ej. Humberto Villalta]  
-**Escribiente:** [Tu Nombre]
-
----
-
-## 👥 Asistentes
-* [Nombre 1]
-* [Nombre 2]
-* [Invitados externos]
+**Date:** [DD/MM/YYYY]  
+**Time:**  
+**Location:** [Meet/Zoom Link or Physical Location]  
+**Facilitator/Instructor:** [e.g., Humberto Villalta]  
+**Scribe:** [Your Name]
 
 ---
 
-## 🎯 Objetivos de la Sesión
-1.  [Objetivo principal, ej: Revisión de arquitectura del scraper]
-2.  [Objetivo secundario]
+## 👥 Attendees
+* [Name 1]
+* [Name 2]
+* [External Guests]
 
 ---
 
-## 💬 Puntos Discutidos
-### 1. [Tema A - Ej. Estado de la extracción de datos]
-* Resumen de lo hablado.
-* Bloqueos encontrados (ej. problemas con XPaths dinámicos).
-* Decisiones tomadas.
-
-### 2. [Tema B - Ej. Avances en Odoo o RAG]
-* Notas técnicas importantes.
-* Sugerencias del instructor.
+## 🎯 Session Objectives
+1. [Primary objective, e.g., Scraper architecture review]
+2. [Secondary objective]
 
 ---
 
-## 🛠️ Acuerdos y Decisiones
-* **[Decisión 1]:** Se acuerda utilizar selectores por ID en lugar de XPaths absolutos.
-* **[Decisión 2]:** [Detalle de la decisión].
+## 💬 Points Discussed
+### 1. [Topic A - e.g., Data extraction status]
+* Summary of the discussion.
+* Blockers encountered (e.g., issues with dynamic XPaths).
+* Decisions made.
+
+### 2. [Topic B - e.g., Progress on Odoo or RAG]
+* Important technical notes.
+* Instructor suggestions.
 
 ---
 
-## ✅ Plan de Acción (Tareas)
-| Tarea | Responsable | Fecha Límite | Estado |
+## 🛠️ Agreements and Decisions
+* **[Decision 1]:** Agreed to use ID selectors instead of absolute XPaths.
+* **[Decision 2]:** [Decision details].
+
+---
+
+## ✅ Action Plan (Tasks)
+| Task | Owner | Deadline | Status |
 | :--- | :--- | :--- | :--- |
-| Corregir variables en el script de Selenium | [Nombre] | [Fecha] | ⏳ Pendiente |
-| Investigar el atributo `value` del input | [Nombre] | [Fecha] | ⏳ Pendiente |
-| Subir cambios al repositorio de GitHub | [Nombre] | [Fecha] | ✅ Listo |
+| Fix variables in the Selenium script | [Name] | [Date] | ⏳ Pending |
+| Investigate the input `value` attribute | [Name] | [Date] | ⏳ Pending |
+| Push changes to the GitHub repository | [Name] | [Date] | ✅ Completed |
 
 ---
 
-## 📅 Próxima Reunión
-* **Fecha sugerida:** [DD/MM/AAAA]
-* **Temas pendientes:** [Tema 1, Tema 2]
+## 📅 Next Meeting
+* **Suggested Date:** [DD/MM/YYYY]
+* **Pending Topics:** [Topic 1, Topic 2]
